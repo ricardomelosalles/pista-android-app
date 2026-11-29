@@ -1,4 +1,3 @@
-
 name: Gerar APK do Pista
 
 on:
@@ -26,6 +25,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Usar chave de assinatura fixa
+        env:
+          PISTA_KEYSTORE: ${{ secrets.PISTA_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          echo "$PISTA_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null
+          echo "Chave fixa pronta"
 
       - name: Instalar dependencias
         run: npm install
@@ -60,4 +68,3 @@ jobs:
           name: Pista-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          

@@ -35,6 +35,18 @@ if "com.google.android.apps.healthdata" not in content:
 
 content = content.replace("</manifest>", additions + "</manifest>")
 
+# Link do app para voltar do login com Google: com.pista.corrida://login
+if 'android:scheme="com.pista.corrida"' not in content:
+    deep_link = """</intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.pista.corrida" android:host="login" />
+            </intent-filter>"""
+    content = content.replace("</intent-filter>", deep_link, 1)
+
 if "PermissionsRationaleActivity" not in content:
     health_activities = """
         <activity

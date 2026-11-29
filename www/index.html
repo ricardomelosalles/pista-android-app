@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible,nav a:focus-visible{outline:3px solid v
 .pr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pr div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .pr b{display:block;font-size:28px;line-height:1.1}.pr span{font-size:13px;color:var(--mut)}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:100;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav a{flex:1;text-align:center;padding:15px 0;font-weight:600;color:var(--mut);text-decoration:none}
 nav a.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 #sheet{position:fixed;inset:0;background:rgba(8,16,22,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
@@ -433,7 +433,7 @@ body.t0 main{overflow:hidden}
 /* tela de entrada */
 #gate{position:fixed;inset:0;z-index:9200;background:linear-gradient(180deg,#F3F6FA,#E4ECF7);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 18px calc(20px + env(safe-area-inset-bottom,0px))}
 #gate[hidden]{display:none}.gt-in{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center}
-.gbtn{width:100%;background:#fff;color:#1F1F1F;border:1px solid #DADCE0;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}.gbtn b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#1F1F1F;color:#fff;font:700 14px Barlow,system-ui,sans-serif}.cl-or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:12px 0}.cl-or:before,.cl-or:after{content:'';flex:1;height:1px;background:var(--line)}
+.gbtn{width:100%;min-height:52px;background:#4285F4;color:#fff;border:0;border-radius:10px;padding:3px;display:flex;align-items:center;gap:0;font:600 18px Roboto,Barlow,system-ui,sans-serif;box-shadow:0 2px 6px rgba(66,133,244,.35)}.gbtn img{flex:none;width:46px;height:46px;display:block;border-radius:8px}.gbtn span{flex:1;text-align:center;padding:0 12px}.gbtn:active{background:#3367D6}.cl-or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:12px 0}.cl-or:before,.cl-or:after{content:'';flex:1;height:1px;background:var(--line)}
 #gate .ob-ill{max-width:380px}#gate button{flex:none}#gate h1{font-size:30px;margin:10px 0 8px}.gt-n{text-align:center;margin-top:14px}
 body.gated #sheet{z-index:9300}
 /* mapa: marcadores de km, fim, crédito e legenda do ritmo */
@@ -512,10 +512,7 @@ window.addEventListener('error',function(e){rm();var d=document.createElement('d
    <button class="profile-action" id="hcBtn">❤ Health Connect: <b id="hcState">desligado</b></button>
    <button class="profile-action" id="bgHelp">Ajuda: gravar com a tela bloqueada</button>
    <button class="profile-action" id="obRedo">Refazer questionário inicial</button>
-   <button class="profile-action" id="exportBackup">⬇ Exportar backup completo (JSON)</button>
-   <label class="profile-action" style="display:block;cursor:pointer">⬆ Restaurar backup JSON <input type="file" id="importBackup" accept="application/json,.json" hidden></label>
-   <button class="profile-action" id="exportAllGpx">⇧ Exportar trajetos GPX</button>
-   <div class="panel"><b>Armazenamento e privacidade</b><p class="note">Suas corridas e perfil ficam salvos localmente neste aparelho. Sem o limite antigo de 5 MB. O backup continua manual; mantenha uma cópia fora do aparelho. Suas corridas ficam no aparelho e uma cópia fica na nuvem, protegida para que só você veja. Ao usar o treinador com IA, um resumo do seu plano e das suas corridas é enviado para gerar a resposta; notas privadas e trajetos GPS não são enviados.</p><p class="note" id="storageInfo"></p></div>
+   <div class="panel"><b>Armazenamento e privacidade</b><p class="note">Suas corridas e perfil ficam salvos localmente neste aparelho. Sem o limite antigo de 5 MB. Suas corridas ficam no aparelho e uma cópia fica na nuvem, protegida para que só você veja. Ao usar o treinador com IA, um resumo do seu plano e das suas corridas é enviado para gerar a resposta; notas privadas e trajetos GPS não são enviados.</p><p class="note" id="storageInfo"></p></div>
   </div>
  </section>
  <section id="s5" class="scr">
@@ -1325,7 +1322,7 @@ function renderChat(){const C=$('#coChat');if(!C)return;
    e volta para o app pelo link com.pista.corrida://login ===== */
 const G_BACK='com.pista.corrida://login';
 const gOk=()=>{const C=window.Capacitor;return NATIVE&&!!(C&&C.isPluginAvailable&&C.isPluginAvailable('App')&&C.isPluginAvailable('Browser'))};
-const gBtn=id=>gOk()?`<button class="gbtn" id="${id}" type="button"><b>G</b>Continuar com Google</button><div class="cl-or">ou com e-mail</div>`:'';
+const gBtn=id=>gOk()?`<button class="gbtn" id="${id}" type="button"><img src="google-g.svg" alt="" onerror="this.style.visibility='hidden'"><span>Entrar com o Google</span></button><div class="cl-or">ou com e-mail</div>`:'';
 async function googleLogin(){
  if(!navigator.onLine){toast('Sem conexão com a internet.');return}
  store.set('pista.gPending',Date.now());
@@ -1606,9 +1603,6 @@ $('#pfShare').onclick=async()=>{const btn=$('#pfShare');btn.disabled=true;
  }catch(e){}finally{btn.disabled=false}};
 document.querySelectorAll('.pf-tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.pf-tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pf-pane').forEach((x,i)=>x.classList.toggle('on',i==+b.dataset.p))});
 function downloadBlob(blob,name){saveFile(blob,name)}
-$('#exportBackup').onclick=()=>{const data={app:'Pista',schemaVersion:3,exportedAt:new Date().toISOString(),runs,goal,profile,coachPrefs,coachPlan};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'pista-backup-'+new Date().toISOString().slice(0,10)+'.json')};
-$('#importBackup').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.app!=='Pista'||!Array.isArray(data.runs)||!data.runs.every(r=>Number.isFinite(Number(r.id))&&Number.isFinite(Number(r.dist))&&Number.isFinite(Number(r.time))))throw new Error('Formato inválido');if(!confirm(`O backup contém ${data.runs.length} corrida(s). Deseja mesclar com os dados atuais? Nada será apagado.`))return;const inc=data.runs.map(normRun).filter(r=>r.dist>0&&r.time>0),ids=new Set(inc.map(r=>r.id));runs=[...runs.filter(r=>!ids.has(r.id)),...inc];goal=Number(data.goal)>0?Number(data.goal):20;profile=data.profile&&typeof data.profile==='object'?data.profile:{name:''};coachPrefs=data.coachPrefs&&typeof data.coachPrefs==='object'?data.coachPrefs:{goal:'base',level:'beginner'};coachPlan=data.coachPlan&&typeof data.coachPlan==='object'?data.coachPlan:null;store.set('pista.runs',runs);store.set('pista.goal',goal);store.set('pista.profile',profile);store.set('pista.coachPrefs',coachPrefs);store.set('pista.coachPlan',coachPlan);renderProfile();alert('Backup restaurado com sucesso.');}catch(err){alert('Não foi possível restaurar. Verifique se o arquivo é um backup válido do Pista.')}finally{e.target.value=''}};
-$('#exportAllGpx').onclick=()=>{const tracked=runs.filter(r=>Array.isArray(r.pts)&&r.pts.length>1);if(!tracked.length){alert('Não há trajetos GPS para exportar.');return}const esc=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));let xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Pista" xmlns="http://www.topografix.com/GPX/1/1">';for(const r of tracked){xml+=`<trk><name>${esc('Corrida '+new Date(r.date).toLocaleDateString('pt-BR'))}</name><trkseg>`;for(const pt of r.pts)xml+=`<trkpt lat="${pt[0]}" lon="${pt[1]}">${Number.isFinite(pt[4])?`<ele>${pt[4].toFixed(1)}</ele>`:''}<time>${new Date(r.date+pt[3]*1000).toISOString()}</time></trkpt>`;xml+='</trkseg></trk>'}xml+='</gpx>';downloadBlob(new Blob([xml],{type:'application/gpx+xml'}),'pista-todos-trajetos.gpx')};
 
 /* Detalhe, manual, GPX */
 const dropDetached=()=>MAPS.forEach((m,b)=>{if(!b.isConnected){try{if(m.ro)m.ro.disconnect();m.map.remove()}catch(e){}MAPS.delete(b)}});

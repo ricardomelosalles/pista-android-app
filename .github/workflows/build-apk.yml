@@ -62,6 +62,17 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Conferir assinatura (chave fixa)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee assinatura.txt
+          if grep -qi "00710d0e0e6d81dcbf88646d4e751deac1cc410e498cb0fde909280990a770ac" assinatura.txt; then
+            echo "Assinatura OK: chave fixa do Pista"
+          else
+            echo "ERRO: o APK nao saiu com a chave fixa"
+            exit 1
+          fi
+
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:

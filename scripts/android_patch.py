@@ -72,6 +72,22 @@ if "PermissionsRationaleActivity" not in content:
 
 manifest.write_text(content)
 
+# ---------- Assinatura: sempre a chave fixa (segredo PISTA_KEYSTORE) ----------
+app_gradle = pathlib.Path("android/app/build.gradle")
+ag = app_gradle.read_text()
+if "pista-fixed-signing" not in ag:
+    ag = ag.replace("android {", """android {
+    // pista-fixed-signing: assina sempre com a mesma chave, para instalar por cima
+    signingConfigs {
+        debug {
+            storeFile file(System.getProperty('user.home') + '/.android/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }""", 1)
+    app_gradle.write_text(ag)
+
 # ---------- Tela de privacidade exigida pelo Health Connect ----------
 java_dir = pathlib.Path("android/app/src/main/java/com/pista/corrida")
 java_dir.mkdir(parents=True, exist_ok=True)

@@ -232,7 +232,7 @@ body.rec nav{display:none}
 .rec-btns{display:flex;gap:12px}.rec-btns button{flex:1;height:64px;border-radius:99px;font-size:22px;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center}
 #rMain{background:linear-gradient(135deg,#1747E0,#2D7BFF);color:#fff;box-shadow:0 4px 16px rgba(45,123,255,.4)}
 #rSec{background:#EEF1F4;color:#10222E}#rSec.fin{color:#C62F3B}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 80px);transform:translateX(-50%);background:rgba(16,34,46,.94);color:#fff;padding:10px 16px;border-radius:99px;z-index:9500;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}#toast.on{opacity:1}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 80px);transform:translateX(-50%);background:rgba(16,34,46,.94);color:#fff;padding:10px 16px;border-radius:99px;z-index:9500;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;white-space:normal;max-width:calc(100vw - 32px);width:max-content;text-align:center;line-height:1.3}#toast.on{opacity:1}
 
 /* ===== mapa vetorial: 3D, bússola, camadas, direção ===== */
 #recMap{background:#EDEFF1}
@@ -1392,7 +1392,9 @@ async function updCheck(force){const U=updPlugin();if(!U||!U.download)return'Est
  let needs=[];try{needs=(JSON.parse(j.body||'{}').needs)||[]}catch(e){}
  const C=window.Capacitor,miss=needs.filter(n=>!(C&&C.isPluginAvailable&&C.isPluginAvailable(n)));if(miss.length)return'Esta atualização precisa de um APK mais novo (falta: '+miss.join(', ')+').';
  const a=(j.assets||[]).find(x=>/\.zip$/i.test(x.name||''));if(!a)return'A publicação não tem o pacote .zip.';
- let b;try{b=await U.download({url:a.browser_download_url,version:tag})}catch(e){return'Falhou ao baixar: '+(e&&e.message||e)}
+ let meta={};try{meta=JSON.parse(j.body||'{}')}catch(e){}
+ const sum=String(a.digest||'').replace(/^sha256:/i,'')||String(meta.sha256||'');if(!/^[0-9a-f]{64}$/i.test(sum))return'A publicação não informou o código de conferência (sha256) do pacote.';
+ let b;try{b=await U.download({url:a.browser_download_url,version:tag,checksum:sum.toLowerCase()})}catch(e){return'Falhou ao baixar: '+(e&&e.message||e)}
  if(b&&b.id){store.set('pista.updPending',{id:b.id,version:tag});return'ok'}
  return'O download não devolveu a versão baixada.'}
 async function updVersionText(){const U=updPlugin();if(!U||!U.current)return'';try{const c=await U.current(),v=c&&c.bundle&&c.bundle.version;return!v||v==='builtin'?'Versão do APK':'Atualização '+v.replace('web-','')}catch(e){return''}}
@@ -1725,7 +1727,7 @@ $('#hcBtn').onclick=hcSheet;hcPaint();$('#updBtn').onclick=async()=>{const b=$('
  b.disabled=false;b.textContent='⟳ Procurar atualização do app';
  if(m==='ok'){sheet(`<h1>Atualização baixada</h1><p class="note">Para aplicar agora, toque em Reiniciar. O app fecha e abre de novo já atualizado.</p><div class="btns" style="margin-top:12px"><button class="sec" id="upL">Depois</button><button class="main" id="upN">Reiniciar</button></div>`);
   $('#upL').onclick=close;$('#upN').onclick=()=>{close();updStart()}}
- else toast(m)};
+ else{sheet(`<h1>Atualização</h1><p class="note" style="word-break:break-word">${esc(m)}</p><div class="btns" style="margin-top:12px"><button class="main" id="upOk">OK</button></div>`);$('#upOk').onclick=close}};
 $('#bgHelp').onclick=()=>bgGuide(false);
 
 /* Tela de gravação em tela cheia (mapa, cartão de dados e botões grandes) */

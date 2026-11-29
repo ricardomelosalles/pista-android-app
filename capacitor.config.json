@@ -7,5 +7,12 @@
   },
   "android": {
     "useLegacyBridge": true
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "resetWhenUpdate": true,
+      "appReadyTimeout": 15000
+    }
   }
 }

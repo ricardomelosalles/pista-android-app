@@ -109,9 +109,8 @@ v = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 26", v)
 variables.write_text(v)
 
 # ---------- Plugin de saúde: compatível com o Android Gradle do Capacitor 8 ----------
-plugin_gradle = pathlib.Path(
-    "node_modules/@flomentumsolutions/capacitor-health-extended/android/build.gradle"
-)
+plugin_dir = pathlib.Path("node_modules/@flomentumsolutions/capacitor-health-extended/android")
+plugin_gradle = plugin_dir / "build.gradle"
 if plugin_gradle.exists():
     g = plugin_gradle.read_text()
     g = re.sub(r"\n\s*classpath 'com\.android\.tools\.build:gradle:[^']+'", "", g)
@@ -122,6 +121,14 @@ if plugin_gradle.exists():
             1,
         )
     plugin_gradle.write_text(g)
+
+# ---------- Plugin de saúde: corrige nome errado da permissão de rota ----------
+plugin_kt = plugin_dir / "src/main/java/com/flomentumsolutions/capacitor-health-extended/HealthPlugin.kt"
+if plugin_kt.exists():
+    k = plugin_kt.read_text()
+    k = k.replace("HealthPermission.PERMISSION_READ_EXERCISE_ROUTE,", "HealthPermission.PERMISSION_READ_EXERCISE_ROUTES,")
+    k = k.replace('"android.permission.health.READ_EXERCISE_ROUTE"', '"android.permission.health.READ_EXERCISE_ROUTES"')
+    plugin_kt.write_text(k)
 
 # ---------- Recursos (textos e ícone da notificação de gravação) ----------
 res = pathlib.Path("android/app/src/main/res")

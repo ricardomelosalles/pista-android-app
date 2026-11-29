@@ -510,6 +510,7 @@ window.addEventListener('error',function(e){rm();var d=document.createElement('d
   <div class="pf-pane" id="pp2">
    <div class="panel cl-card" id="cloudCard"></div>
    <button class="profile-action" id="hcBtn">❤ Health Connect: <b id="hcState">desligado</b></button>
+   <button class="profile-action" id="updBtn">⟳ Procurar atualização do app</button>
    <button class="profile-action" id="bgHelp">Ajuda: gravar com a tela bloqueada</button>
    <button class="profile-action" id="obRedo">Refazer questionário inicial</button>
    <div class="panel"><b>Armazenamento e privacidade</b><p class="note">Suas corridas e perfil ficam salvos localmente neste aparelho. Sem o limite antigo de 5 MB. Suas corridas ficam no aparelho e uma cópia fica na nuvem, protegida para que só você veja. Ao usar o treinador com IA, um resumo do seu plano e das suas corridas é enviado para gerar a resposta; notas privadas e trajetos GPS não são enviados.</p><p class="note" id="storageInfo"></p></div>
@@ -557,7 +558,7 @@ window.addEventListener('error',function(e){rm();var d=document.createElement('d
  <button class="rec-fab" id="recBack" aria-label="Voltar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <span class="rec-gps" id="rGps">GPS</span>
  <div class="rec-warn" id="rWarn" hidden>Notificações desativadas: a gravação pode parar com a tela bloqueada.</div>
- <button class="rec-fab" id="recNorth" aria-label="Voltar para o norte"><svg id="recNorthIc" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M24 4l-5 8h10z" fill="#E5322D"/><text x="24" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#10222E" font-family="system-ui,sans-serif">N</text></svg></button><span class="rec-credit">© OpenStreetMap · OpenMapTiles</span><div class="rec-col"><button class="rec-fab" id="recLayers" aria-label="Camadas do mapa"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span class="rec-badge" id="recBadge">1</span></button><button class="rec-fab txt" id="rec3d" aria-label="Alternar 3D">3D</button><button class="rec-fab" id="recCenter" aria-label="Centralizar no mapa"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button></div><div class="rec-pop" id="recPop" hidden><label><input type="checkbox" id="popPoi" checked>Lugares no mapa</label><label><input type="checkbox" id="popB3d">Prédios em 3D</label><div class="pop-t">Cor do mapa</div><div class="pop-seg" id="popTheme"><button data-v="auto">Auto</button><button data-v="light">Claro</button><button data-v="dark">Escuro</button></div></div>
+ <button class="rec-fab" id="recNorth" aria-label="Voltar para o norte"><svg id="recNorthIc" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M24 4l-5 8h10z" fill="#E5322D"/><text x="24" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#10222E" font-family="system-ui,sans-serif">N</text></svg></button><span class="rec-credit">© OpenStreetMap · OpenMapTiles</span><div class="rec-col"><button class="rec-fab" id="recLayers" aria-label="Camadas do mapa"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span class="rec-badge" id="recBadge">1</span></button><button class="rec-fab txt" id="rec3d" aria-label="Alternar 3D">3D</button><button class="rec-fab" id="recCenter" aria-label="Centralizar no mapa"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button></div><div class="rec-pop" id="recPop" hidden><label><input type="checkbox" id="popPoi" checked>Lugares no mapa</label><label><input type="checkbox" id="popB3d">Prédios em 3D</label><div class="pop-t">Cor do mapa</div><div class="pop-seg" id="popTheme"><button data-v="light">Claro</button><button data-v="dark">Escuro</button></div></div>
  <div class="rec-card" id="recCard">
   <div class="rec-hd"><b id="rTitle">Corrida</b><button id="rExp" aria-label="Ver dados ampliados"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
   <div class="rec-grid"><div><b class="num" id="rTm">0:00</b><span>Tempo</span></div><div><b class="num" id="rAp">-:--</b><span style="white-space:nowrap">Média parcial (/km)</span></div><div><b class="num" id="rDist">0,00</b><span>Distância (km)</span></div></div>
@@ -651,11 +652,11 @@ addEventListener('online',()=>{GLFAIL=0});
 addEventListener('load',()=>setTimeout(glLoad,S.st==='idle'?3000:0));
 const GLSTYLE='https://tiles.openfreemap.org/styles/liberty',GLDARK='https://tiles.openfreemap.org/styles/dark';
 /* tema do mapa: automático (escuro das 18h às 6h), claro ou escuro; corridas salvas ficam sempre no claro */
-const mapDark=()=>{const t=store.get('pista.mapTheme','auto'),hr=new Date().getHours();return t==='dark'||(t==='auto'&&(hr>=18||hr<6))};
+const mapDark=()=>store.get('pista.mapTheme','light')==='dark'; /* claro sempre, a não ser que o usuário escolha Escuro */
 const mapStyleFor=box=>box.id==='recMap'||box.id==='map'?(mapDark()?GLDARK:GLSTYLE):GLSTYLE;
 function applyMapTheme(){const dk=mapDark();document.body.classList.toggle('mapdark',dk);
  MAPS.forEach((m,box)=>{if(box.id!=='recMap'&&box.id!=='map')return;if(m.gl){const u=mapStyleFor(box);if(m.styleUrl!==u){m.styleUrl=u;m.ready=false;try{m.map.setStyle(u)}catch(e){}}}});
- document.querySelectorAll('#popTheme button').forEach(b=>b.classList.toggle('on',b.dataset.v===store.get('pista.mapTheme','auto')))}
+ document.querySelectorAll('#popTheme button').forEach(b=>b.classList.toggle('on',b.dataset.v===(store.get('pista.mapTheme','light')==='dark'?'dark':'light')))}
 setInterval(applyMapTheme,10*60000);
 (function(){const R=Math.PI/180;
  const h=e=>{let v=null;
@@ -1373,22 +1374,27 @@ async function updStart(){const U=updPlugin();if(!U||!U.notifyAppReady)return;
  const pend=store.get('pista.updPending',null);
  if(pend&&pend.version!==cur&&S.st==='idle'&&!store.get('pista.activeSession',null)){store.set('pista.updPending',null);store.set('pista.updJust',pend.version);try{await U.set({id:pend.id});return}catch(e){store.set('pista.updJust',null)}}
  else if(pend)store.set('pista.updPending',null);
- setTimeout(()=>updCheck().catch(e=>console.warn('atualização',e)),8000)}
-async function updCheck(force){const U=updPlugin();if(!U||!U.download)return;
- if(S.st!=='idle'||navigator.onLine===false)return;
- if(!force&&Date.now()-Number(store.get('pista.updChecked',0))<3*3600000)return;
- const r=await fetch(`https://api.github.com/repos/${UPD_REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)return;
+ setTimeout(()=>updCheck().then(m=>{store.set('pista.updLast',m)}).catch(e=>store.set('pista.updLast',String(e&&e.message||e))),8000)}
+async function updCheck(force){const U=updPlugin();if(!U||!U.download)return'Esta versão do app não tem o atualizador.';
+ if(S.st!=='idle')return'Atualização só é procurada com o app parado (sem corrida).';
+ if(navigator.onLine===false)return'Sem internet.';
+ if(!force&&Date.now()-Number(store.get('pista.updChecked',0))<3*3600000)return'Já procurou há pouco.';
+ let r;try{r=await fetch(`https://api.github.com/repos/${UPD_REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'})}catch(e){return'Não consegui falar com o GitHub ('+(e&&e.message||e)+').'}
+ if(r.status===404)return'Nenhuma atualização publicada ainda.';
+ if(!r.ok)return'O GitHub respondeu '+r.status+(r.status===403||r.status===429?' (limite de consultas; tente mais tarde)':'')+'.';
  const j=await r.json();store.set('pista.updChecked',Date.now());
- const tag=String(j.tag_name||'');if(!/^web-\d+$/.test(tag))return;
+ const tag=String(j.tag_name||'');if(!/^web-\d+$/.test(tag))return'A última publicação ('+tag+') não é uma atualização do app.';
  let cur='builtin';try{const c=await U.current();cur=(c&&c.bundle&&c.bundle.version)||'builtin'}catch(e){}
  const pend=store.get('pista.updPending',null);
- if(tag===cur||tag===store.get('pista.updSkip',null)||(pend&&pend.version===tag))return;
- /* não manda para um APK antigo uma atualização que precisa de peças do Android que ele não tem */
+ if(tag===cur)return'Você já está na '+tag.replace('web-','Atualização ')+'.';
+ if(tag===store.get('pista.updSkip',null))return'A '+tag+' falhou antes e foi pulada.';
+ if(pend&&pend.version===tag)return'A '+tag.replace('web-','Atualização ')+' já foi baixada. Feche e abra o app para aplicar.';
  let needs=[];try{needs=(JSON.parse(j.body||'{}').needs)||[]}catch(e){}
- const C=window.Capacitor;if(needs.some(n=>!(C&&C.isPluginAvailable&&C.isPluginAvailable(n))))return;
- const a=(j.assets||[]).find(x=>/\.zip$/i.test(x.name||''));if(!a)return;
- const b=await U.download({url:a.browser_download_url,version:tag});
- if(b&&b.id)store.set('pista.updPending',{id:b.id,version:tag})}
+ const C=window.Capacitor,miss=needs.filter(n=>!(C&&C.isPluginAvailable&&C.isPluginAvailable(n)));if(miss.length)return'Esta atualização precisa de um APK mais novo (falta: '+miss.join(', ')+').';
+ const a=(j.assets||[]).find(x=>/\.zip$/i.test(x.name||''));if(!a)return'A publicação não tem o pacote .zip.';
+ let b;try{b=await U.download({url:a.browser_download_url,version:tag})}catch(e){return'Falhou ao baixar: '+(e&&e.message||e)}
+ if(b&&b.id){store.set('pista.updPending',{id:b.id,version:tag});return'ok'}
+ return'O download não devolveu a versão baixada.'}
 async function updVersionText(){const U=updPlugin();if(!U||!U.current)return'';try{const c=await U.current(),v=c&&c.bundle&&c.bundle.version;return!v||v==='builtin'?'Versão do APK':'Atualização '+v.replace('web-','')}catch(e){return''}}
 
 /* Persistência de sessão: recuperação de corrida interrompida */
@@ -1714,7 +1720,12 @@ function hcSheet(){
   else msg('Esta versão do app ainda não tem o Health Connect.')};
  const old=$('#hcOld');if(old)old.onclick=async()=>{old.disabled=true;let n=0;const list=runs.filter(r=>!r.hc&&r.dist>0&&!r.manual);for(const r of list){old.textContent='Enviando '+(n+1)+' de '+list.length+'…';if(await hcSave(r,true))n++}old.textContent=n+' de '+list.length+' enviadas';if(n<list.length)msg('Algumas não foram enviadas. Confira a permissão em Abrir o Health Connect.')};
  const st=$('#hcSet');if(st)st.onclick=()=>{try{H.openHealthConnectSettings()}catch(e){}}}
-$('#hcBtn').onclick=hcSheet;hcPaint();
+$('#hcBtn').onclick=hcSheet;hcPaint();$('#updBtn').onclick=async()=>{const b=$('#updBtn');b.disabled=true;b.textContent='Procurando atualização…';
+ let m;try{m=await updCheck(true)}catch(e){m='Erro: '+(e&&e.message||e)}
+ b.disabled=false;b.textContent='⟳ Procurar atualização do app';
+ if(m==='ok'){sheet(`<h1>Atualização baixada</h1><p class="note">Para aplicar agora, toque em Reiniciar. O app fecha e abre de novo já atualizado.</p><div class="btns" style="margin-top:12px"><button class="sec" id="upL">Depois</button><button class="main" id="upN">Reiniciar</button></div>`);
+  $('#upL').onclick=close;$('#upN').onclick=()=>{close();updStart()}}
+ else toast(m)};
 $('#bgHelp').onclick=()=>bgGuide(false);
 
 /* Tela de gravação em tela cheia (mapa, cartão de dados e botões grandes) */

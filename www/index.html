@@ -511,6 +511,7 @@ window.addEventListener('error',function(e){rm();var d=document.createElement('d
    <div class="panel cl-card" id="cloudCard"></div>
    <button class="profile-action" id="hcBtn">❤ Health Connect: <b id="hcState">desligado</b></button>
    <button class="profile-action" id="updBtn">⟳ Procurar atualização do app</button>
+   <button class="profile-action" id="privBtn">🔒 Política de Privacidade</button>
    <button class="profile-action" id="bgHelp">Ajuda: gravar com a tela bloqueada</button>
    <button class="profile-action" id="obRedo">Refazer questionário inicial</button>
    <div class="panel"><b>Armazenamento e privacidade</b><p class="note">Suas corridas e perfil ficam salvos localmente neste aparelho. Sem o limite antigo de 5 MB. Suas corridas ficam no aparelho e uma cópia fica na nuvem, protegida para que só você veja. Ao usar o treinador com IA, um resumo do seu plano e das suas corridas é enviado para gerar a resposta; notas privadas e trajetos GPS não são enviados.</p><p class="note" id="storageInfo"></p></div>
@@ -1352,9 +1353,9 @@ function googleListen(){if(!gOk())return;const A=capPlugin('App');
 function showGate(){const G=$('#gate');if(!G)return;
  G.innerHTML=`<div class="gt-in">${OBI.S.welcome}<h1>Bem-vindo ao Pista</h1><p class="ob-s ob-lead">Suas corridas com GPS, um plano de treino do seu jeito e um treinador com IA. Tudo guardado com segurança na sua conta.</p>
   ${gBtn('gtG')}<button class="main" id="gtIn" style="width:100%">Entrar</button><button class="sec" id="gtUp" style="width:100%;margin-top:10px">Criar conta</button>
-  <p class="note gt-n">É preciso internet para entrar a primeira vez. Depois, o app funciona mesmo sem conexão.</p></div>`;
+  <p class="note gt-n">É preciso internet para entrar a primeira vez. Depois, o app funciona mesmo sem conexão.</p><p class="note gt-n" style="margin-top:6px">Ao entrar, você concorda com a <a href="#" id="gtPriv" style="color:var(--acc);font-weight:600">Política de Privacidade</a>.</p></div>`;
  G.hidden=false;document.body.classList.add('gated');try{previewStop()}catch(e){}
- const gg=$('#gtG');if(gg)gg.onclick=googleLogin;$('#gtIn').onclick=()=>loginSheet('in');$('#gtUp').onclick=()=>loginSheet('up')}
+ const gg=$('#gtG');if(gg)gg.onclick=googleLogin;{const gp=$('#gtPriv');if(gp)gp.onclick=e=>{e.preventDefault();openPrivacy()}}$('#gtIn').onclick=()=>loginSheet('in');$('#gtUp').onclick=()=>loginSheet('up')}
 async function afterLogin(){const G=$('#gate');if(G){G.hidden=true;document.body.classList.remove('gated')}
  tab(curTab===4?4:0);toast('Carregando sua conta…');await cloudSync(true);
  if(!store.get('pista.onboarded',null)){if(runs.length)store.set('pista.onboarded',{v:2,at:Date.now(),auto:true});else{obStart(false);return}}
@@ -1653,7 +1654,8 @@ $('#bplan').onclick=planSheet;
 /* Instalação como app (PWA) */
 if(!NATIVE&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const sp=$('#splash');let seen=false;try{seen=sessionStorage.getItem('pista.sp')}catch(e){}
-try{const lo=Number(localStorage.getItem('pista.lastOpen')||0);if(Date.now()-lo<6*3600*1000||store.get('pista.activeSession',null))seen=true}catch(e){}
+/* o vídeo de abertura toca sempre que o app é aberto do zero; só não toca se houver corrida em andamento */
+try{if(store.get('pista.activeSession',null))seen=true}catch(e){}
 const stamp=()=>{try{localStorage.setItem('pista.lastOpen',String(Date.now()))}catch(e){}};stamp();addEventListener('pagehide',stamp);
 let spT=0;function endSplash(){clearTimeout(spT);sp.classList.add('off');setTimeout(()=>sp.remove(),500)}
 if(seen)sp.remove();else{try{sessionStorage.setItem('pista.sp','1')}catch(e){}
@@ -1722,7 +1724,11 @@ function hcSheet(){
   else msg('Esta versão do app ainda não tem o Health Connect.')};
  const old=$('#hcOld');if(old)old.onclick=async()=>{old.disabled=true;let n=0;const list=runs.filter(r=>!r.hc&&r.dist>0&&!r.manual);for(const r of list){old.textContent='Enviando '+(n+1)+' de '+list.length+'…';if(await hcSave(r,true))n++}old.textContent=n+' de '+list.length+' enviadas';if(n<list.length)msg('Algumas não foram enviadas. Confira a permissão em Abrir o Health Connect.')};
  const st=$('#hcSet');if(st)st.onclick=()=>{try{H.openHealthConnectSettings()}catch(e){}}}
-$('#hcBtn').onclick=hcSheet;hcPaint();$('#updBtn').onclick=async()=>{const b=$('#updBtn');b.disabled=true;b.textContent='Procurando atualização…';
+$('#hcBtn').onclick=hcSheet;hcPaint();const PRIV_URL='https://ricardomelosalles.github.io/pista-android-app/privacidade.html';
+function openPrivacy(){const C=window.Capacitor;
+ if(NATIVE&&C&&C.isPluginAvailable&&C.isPluginAvailable('Browser')){capPlugin('Browser').open({url:PRIV_URL}).catch(()=>window.open(PRIV_URL,'_blank'))}
+ else window.open(PRIV_URL,'_blank')}
+$('#privBtn').onclick=openPrivacy;$('#updBtn').onclick=async()=>{const b=$('#updBtn');b.disabled=true;b.textContent='Procurando atualização…';
  let m;try{m=await updCheck(true)}catch(e){m='Erro: '+(e&&e.message||e)}
  b.disabled=false;b.textContent='⟳ Procurar atualização do app';
  if(m==='ok'){sheet(`<h1>Atualização baixada</h1><p class="note">Para aplicar agora, toque em Reiniciar. O app fecha e abre de novo já atualizado.</p><div class="btns" style="margin-top:12px"><button class="sec" id="upL">Depois</button><button class="main" id="upN">Reiniciar</button></div>`);

@@ -1,31 +1,142 @@
-
 import pathlib
+import re
 import shutil
 
+# ---------- Manifesto ----------
 manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
 content = manifest.read_text()
 
 permissions = [
-    "ACCESS_FINE_LOCATION",
-    "ACCESS_COARSE_LOCATION",
-    "FOREGROUND_SERVICE",
-    "FOREGROUND_SERVICE_LOCATION",
-    "POST_NOTIFICATIONS",
-    "WAKE_LOCK",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_LOCATION",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.WAKE_LOCK",
+    # Health Connect: só gravar a corrida (treino, trajeto, distância, calorias)
+    "android.permission.health.WRITE_EXERCISE",
+    "android.permission.health.WRITE_EXERCISE_ROUTE",
+    "android.permission.health.WRITE_DISTANCE",
+    "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED",
 ]
 
 additions = "".join(
-    f'    <uses-permission android:name="android.permission.{permission}" />\n'
-    for permission in permissions
-    if f'android.permission.{permission}"' not in content
+    f'    <uses-permission android:name="{p}" />\n'
+    for p in permissions
+    if f'android:name="{p}"' not in content
 )
 
-manifest.write_text(content.replace("</manifest>", additions + "</manifest>"))
+if "com.google.android.apps.healthdata" not in content:
+    additions += (
+        "    <queries>\n"
+        '        <package android:name="com.google.android.apps.healthdata" />\n'
+        "    </queries>\n"
+    )
 
-shutil.copytree(
-    "android-overrides/res",
-    "android/app/src/main/res",
-    dirs_exist_ok=True
+content = content.replace("</manifest>", additions + "</manifest>")
+
+if "PermissionsRationaleActivity" not in content:
+    health_activities = """
+        <activity
+            android:name=".PermissionsRationaleActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".PermissionsRationaleActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+    </application>"""
+    content = content.replace("</application>", health_activities, 1)
+
+manifest.write_text(content)
+
+# ---------- Tela de privacidade exigida pelo Health Connect ----------
+java_dir = pathlib.Path("android/app/src/main/java/com/pista/corrida")
+java_dir.mkdir(parents=True, exist_ok=True)
+(java_dir / "PermissionsRationaleActivity.java").write_text('''package com.pista.corrida;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+public class PermissionsRationaleActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        float d = getResources().getDisplayMetrics().density;
+        int pad = (int) (24 * d);
+
+        TextView text = new TextView(this);
+        text.setTextColor(Color.WHITE);
+        text.setTextSize(16);
+        text.setLineSpacing(0, 1.3f);
+        text.setPadding(pad, pad * 2, pad, pad);
+        text.setText(
+            "Pista e o Health Connect\\n\\n" +
+            "O Pista usa o Health Connect apenas para GRAVAR as suas corridas: " +
+            "o treino, o trajeto, a distância e as calorias estimadas.\\n\\n" +
+            "O Pista não lê outros dados de saúde do seu celular.\\n\\n" +
+            "Esses dados ficam no seu aparelho, no Health Connect, e não são " +
+            "vendidos nem compartilhados com terceiros.\\n\\n" +
+            "Você pode desligar a permissão a qualquer momento no próprio " +
+            "Health Connect ou nos ajustes do Pista."
+        );
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.parseColor("#050A1C"));
+        scroll.addView(text);
+        setContentView(scroll);
+    }
+}
+''')
+
+# ---------- Android mínimo 8.0 (exigência do Health Connect) ----------
+variables = pathlib.Path("android/variables.gradle")
+v = variables.read_text()
+v = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 26", v)
+variables.write_text(v)
+
+# ---------- Plugin de saúde: compatível com o Android Gradle do Capacitor 8 ----------
+plugin_gradle = pathlib.Path(
+    "node_modules/@flomentumsolutions/capacitor-health-extended/android/build.gradle"
 )
+if plugin_gradle.exists():
+    g = plugin_gradle.read_text()
+    g = re.sub(r"\n\s*classpath 'com\.android\.tools\.build:gradle:[^']+'", "", g)
+    if "apply plugin: 'kotlin-android'" not in g:
+        g = g.replace(
+            "apply plugin: 'com.android.library'",
+            "apply plugin: 'com.android.library'\napply plugin: 'kotlin-android'",
+            1,
+        )
+    plugin_gradle.write_text(g)
 
-print("Manifesto e recursos ajustados")
+# ---------- Recursos (textos e ícone da notificação de gravação) ----------
+res = pathlib.Path("android/app/src/main/res")
+shutil.copytree("android-overrides/res/values", res / "values", dirs_exist_ok=True)
+
+icon = None
+for candidate in [
+    pathlib.Path("android-overrides/res/drawable/ic_tracking.xml"),
+    pathlib.Path("android-overrides/res/android-overrides/res/drawable/drawable/ic_tracking.xml"),
+]:
+    if candidate.exists():
+        icon = candidate
+        break
+if icon:
+    (res / "drawable").mkdir(parents=True, exist_ok=True)
+    shutil.copy(icon, res / "drawable" / "ic_tracking.xml")
+
+print("Manifesto, Health Connect e recursos ajustados")

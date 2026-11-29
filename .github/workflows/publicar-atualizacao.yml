@@ -1,0 +1,47 @@
+name: Publicar atualizacao (sem APK)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    name: Empacotar e publicar a parte web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar arquivos do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Preparar arquivos do Leaflet
+        run: |
+          mkdir -p www/vendor
+          cp node_modules/leaflet/dist/leaflet.js www/vendor/leaflet.js
+          cp node_modules/leaflet/dist/leaflet.css www/vendor/leaflet.css
+          sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css#vendor/leaflet.css#; s#https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js#vendor/leaflet.js#' www/index.html
+
+      - name: Criar o pacote da atualizacao
+        run: |
+          cd www
+          zip -r -q ../pista-web.zip . -x '.*'
+          cd ..
+          ls -lh pista-web.zip
+
+      - name: Publicar como nova versao
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NEEDS='{"needs":["CapacitorUpdater"]}'
+          if [ -f update.json ]; then NEEDS="$(cat update.json)"; fi
+          gh release create "web-${{ github.run_number }}" pista-web.zip \
+            --title "Atualizacao web ${{ github.run_number }}" \
+            --notes "$NEEDS" --latest

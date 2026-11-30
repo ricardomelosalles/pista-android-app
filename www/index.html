@@ -1394,9 +1394,21 @@ async function updStart(){const U=updPlugin();if(!U||!U.notifyAppReady)return;
  const just=store.get('pista.updJust',null);
  if(just){store.set('pista.updJust',null);if(cur===just)toast('Pista atualizado');else store.set('pista.updSkip',just)}
  const pend=store.get('pista.updPending',null);
- if(pend&&pend.version!==cur&&S.st==='idle'&&!store.get('pista.activeSession',null)){store.set('pista.updPending',null);store.set('pista.updJust',pend.version);try{await U.set({id:pend.id});return}catch(e){store.set('pista.updJust',null)}}
- else if(pend)store.set('pista.updPending',null);
- setTimeout(()=>updCheck().then(m=>{store.set('pista.updLast',m)}).catch(e=>store.set('pista.updLast',String(e&&e.message||e))),8000)}
+ if(pend&&pend.version===cur)store.set('pista.updPending',null);
+ else if(pend)updPrompt(pend);
+ setTimeout(()=>updCheck().then(m=>{store.set('pista.updLast',m);if(m==='ok')updPrompt(store.get('pista.updPending',null))}).catch(e=>store.set('pista.updLast',String(e&&e.message||e))),3000)}
+/* Aviso de atualização pendente, como o do Android: aparece quando o app está livre (sem abertura, questionário, janela aberta ou corrida). */
+let updAsked=false;
+function updPrompt(pend){if(!pend||updAsked)return;
+ const free=()=>!$('#splash')&&(!$('#ob')||$('#ob').hidden)&&$('#sheet').hidden&&S.st==='idle'&&!store.get('pista.activeSession',null);
+ const tryShow=n=>{if(updAsked)return;if(!free()){if(n<120)setTimeout(()=>tryShow(n+1),1000);return}
+  updAsked=true;
+  sheet(`<h1>Atualização disponível</h1><p class="note">Uma nova versão do Pista já foi baixada e está pronta para instalar. Leva só alguns segundos e nada do que está salvo é perdido.</p><div class="btns" style="margin-top:14px"><button class="sec" id="upL">Depois</button><button class="main" id="upN">Atualizar</button></div>`);
+  $('#upL').onclick=close;
+  $('#upN').onclick=async()=>{const U=updPlugin();$('#upN').disabled=true;$('#upN').textContent='Atualizando…';
+   store.set('pista.updPending',null);store.set('pista.updJust',pend.version);
+   try{await U.set({id:pend.id})}catch(e){store.set('pista.updJust',null);store.set('pista.updPending',pend);close();toast('Não foi possível atualizar agora. Tente de novo mais tarde.')}}};
+ tryShow(0)}
 async function updCheck(force){const U=updPlugin();if(!U||!U.download)return'Esta versão do app não tem o atualizador.';
  if(S.st!=='idle')return'Atualização só é procurada com o app parado (sem corrida).';
  if(navigator.onLine===false)return'Sem internet.';

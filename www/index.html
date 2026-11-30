@@ -1150,19 +1150,24 @@ async function sbReq(path,{method='GET',body,auth=true,headers={}}={}){
  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
  if(!r.ok){const x=new Error(sbErr(j,r.status));x.status=r.status;x.body=j;throw x}return j}
 function sbSaveAuth(j){sbAuth={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:{id:j.user&&j.user.id,email:j.user&&j.user.email}};store.set('pista.auth',sbAuth)}
+let sbRefreshing=null;
 async function sbToken(){if(!sbAuth)throw new Error('Entre na sua conta.');
  if(sbAuth.expires_at-90>Date.now()/1000)return sbAuth.access_token;
- try{const j=await sbReq('/auth/v1/token?grant_type=refresh_token',{method:'POST',auth:false,body:{refresh_token:sbAuth.refresh_token}});sbSaveAuth(j);return sbAuth.access_token}
- catch(e){if(!e.net){sbAuth=null;store.set('pista.auth',null);renderCloud();throw new Error('Sua sessão expirou. Entre de novo.')}throw e}}
+ /* uma renovação por vez: duas renovações com o mesmo código podem derrubar a sessão */
+ if(!sbRefreshing)sbRefreshing=(async()=>{const rt=sbAuth.refresh_token;
+  try{const j=await sbReq('/auth/v1/token?grant_type=refresh_token',{method:'POST',auth:false,body:{refresh_token:rt}});sbSaveAuth(j);return sbAuth.access_token}
+  catch(e){if(!e.net&&[400,401,403,404].includes(e.status)&&sbAuth&&sbAuth.refresh_token===rt){sbAuth=null;store.set('pista.auth',null);renderCloud();throw new Error('Sua sessão expirou. Entre de novo.')}throw e}
+  finally{sbRefreshing=null}})();
+ return sbRefreshing}
 async function sbSignIn(email,pw,create){
  const j=create?await sbReq('/auth/v1/signup',{method:'POST',auth:false,body:{email,password:pw}}):await sbReq('/auth/v1/token?grant_type=password',{method:'POST',auth:false,body:{email,password:pw}});
  if(!j||!j.access_token)throw new Error('Conta criada, mas o Supabase pediu confirmação por e-mail. Desligue "Confirm email" no painel.');
  sbAfterLogin(j)}
-function sbAfterLogin(j){sbSaveAuth(j);localStorage.removeItem('pista.syncPushed');localStorage.removeItem('pista.lastPull');localStorage.removeItem('pista.profPushed')}
+function sbAfterLogin(j){sbSaveAuth(j);localStorage.removeItem('pista.syncPushed');localStorage.removeItem('pista.lastPull');localStorage.removeItem('pista.profPushed');localStorage.removeItem('pista.profUpd') /* ao entrar, o perfil da nuvem vale mais que o que sobrou no aparelho */}
 async function sbRecover(email){await sbReq('/auth/v1/recover',{method:'POST',auth:false,body:{email}})}
 async function sbVerifyRecovery(email,token,pw){const j=await sbReq('/auth/v1/verify',{method:'POST',auth:false,body:{type:'recovery',email,token}});if(!j||!j.access_token)throw new Error('Código errado ou vencido. Confira o código ou peça outro.');sbAfterLogin(j);await sbReq('/auth/v1/user',{method:'PUT',body:{password:pw}})}
 async function sbSignOut(){const tok=sbAuth&&sbAuth.access_token;sbAuth=null;store.set('pista.auth',null);
- if(tok)fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+tok}}).catch(()=>{});
+ if(tok)fetch(SB.url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+tok}}).catch(()=>{});
  /* com login obrigatório, os dados de uma conta não ficam no aparelho para a próxima pessoa */
  syncApplying=true;try{runs=[];store.set('pista.runs',runs)}finally{syncApplying=false}
  const keep=new Set(['pista.voz','pista.lastOpen','pista.lastEmail']);
@@ -1349,7 +1354,7 @@ async function googleLogin(){
  store.set('pista.gPending',Date.now());
  const url=SB.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(G_BACK);
  try{await capPlugin('Browser').open({url,presentationStyle:'popover'})}catch(e){store.set('pista.gPending',null);toast('Não foi possível abrir o login do Google.')}}
-let gBusy=false;
+let gBusy=false,gPendingName='';
 async function googleReturn(link){
  if(!link||String(link).indexOf(G_BACK)!==0)return;
  try{capPlugin('Browser').close().catch(()=>{})}catch(e){}
@@ -1361,7 +1366,7 @@ async function googleReturn(link){
  gBusy=true;
  try{const r=await fetch(SB.url+'/auth/v1/user',{headers:{apikey:SB.key,Authorization:'Bearer '+at}});if(!r.ok)throw 0;const u=await r.json();
   sbAfterLogin({access_token:at,refresh_token:rt,expires_at:Number(q.get('expires_at'))||0,expires_in:Number(q.get('expires_in'))||3600,user:u});
-  const md=u.user_metadata||{},nm=(md.full_name||md.name||'').trim();if(nm&&!(profile.name||'').trim()){profile={...profile,name:nm};store.set('pista.profile',profile)}
+  const md=u.user_metadata||{};gPendingName=(md.full_name||md.name||'').trim();
   store.set('pista.lastEmail',u.email||'');try{if(!$('#sheet').hidden)close()}catch(e){}toast('Você entrou com o Google');afterLogin()}
  catch(e){toast('Não foi possível concluir o login. Tente de novo.')}finally{gBusy=false}}
 function googleListen(){if(!gOk())return;const A=capPlugin('App');
@@ -1376,7 +1381,7 @@ function showGate(){const G=$('#gate');if(!G)return;
  G.hidden=false;document.body.classList.add('gated');try{previewStop()}catch(e){}
  const gg=$('#gtG');if(gg)gg.onclick=googleLogin;{const gp=$('#gtPriv');if(gp)gp.onclick=e=>{e.preventDefault();openPrivacy()}}$('#gtIn').onclick=()=>loginSheet('in');$('#gtUp').onclick=()=>loginSheet('up')}
 async function afterLogin(){const G=$('#gate');if(G){G.hidden=true;document.body.classList.remove('gated')}
- tab(curTab===4?4:0);toast('Carregando sua conta…');for(let i=0;i<50&&!dbReady;i++)await new Promise(r=>setTimeout(r,100));await cloudSync(true);
+ tab(curTab===4?4:0);toast('Carregando sua conta…');for(let i=0;i<50&&!dbReady;i++)await new Promise(r=>setTimeout(r,100));await cloudSync(true);if(gPendingName&&!(profile.name||'').trim()){profile={...profile,name:gPendingName};store.set('pista.profile',profile);navAvatar()}gPendingName='';
  if(!store.get('pista.onboarded',null)){if(runs.length)store.set('pista.onboarded',{v:2,at:Date.now(),auto:true});else{obStart(false);return}}
  refreshViews();ui()}
 

@@ -510,7 +510,6 @@ window.addEventListener('error',function(e){rm();var d=document.createElement('d
   <div class="pf-pane" id="pp2">
    <div class="panel cl-card" id="cloudCard"></div>
    <button class="profile-action" id="hcBtn">❤ Health Connect: <b id="hcState">desligado</b></button>
-   <button class="profile-action" id="updBtn">⟳ Procurar atualização do app</button>
    <button class="profile-action" id="privBtn">🔒 Política de Privacidade</button>
    <button class="profile-action" id="bgHelp">Ajuda: gravar com a tela bloqueada</button>
    <button class="profile-action" id="obRedo">Refazer questionário inicial</button>
@@ -1219,10 +1218,8 @@ function renderCloud(){const C=$('#cloudCard');if(!C)return;
  if(!sbAuth){C.innerHTML=`<div class="cl-head"><span class="cl-ic">${CLOUD_IC}</span><div><b>Você não está conectado</b><small>Entre de novo para continuar salvando na nuvem.</small></div></div><div class="cl-btns"><button class="main" id="clIn">Entrar</button></div>`;$('#clIn').onclick=showGate;return}
  const ls=Number(localStorage.getItem('pista.lastSync')||0),stale=cloudPending()>0&&Date.now()-ls>3*86400000;
  C.innerHTML=`<div class="cl-head"><span class="cl-ic">${CLOUD_IC}</span><div><b>Sua conta</b><small>${esc(sbAuth.user.email||'')}</small></div></div>
-  ${stale?`<p class="cl-st err">Há dias sem conseguir salvar na nuvem (${cloudPending()} corrida(s) só neste aparelho). Verifique a internet.</p>`:''}
-  <p class="cl-st ${cloudMsg.c==='err'?'err':''}" style="font-size:13px;margin:6px 0 10px">${cloudMsg.c==='err'?'Erro ao sincronizar: '+esc(cloudMsg.t):cloudBusy?'Sincronizando…':ls?'Sincronizado às '+new Date(ls).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' de '+new Date(ls).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'Ainda não sincronizou.'}</p>
-  <div class="cl-btns"><button class="sec" id="clSync">Sincronizar agora</button><button class="sec" id="clOut">Sair da conta</button></div>`;
- $('#clOut').onclick=logoutSheet;$('#clSync').onclick=()=>cloudSync(true)}
+  <div class="cl-btns"><button class="sec" id="clOut">Sair da conta</button></div>`;
+ $('#clOut').onclick=logoutSheet}
 function loginSheet(mode){
  if(mode===true)mode='up';else if(mode===false||mode==null)mode='choose';
  const em0=esc(store.get('pista.lastEmail','')),E=(id,ph)=>`<label for="${id}">E-mail</label><input type="email" id="${id}" autocomplete="email" inputmode="email" placeholder="${ph||'voce@email.com'}" value="${em0}">`,
@@ -1403,7 +1400,7 @@ async function updStart(){const U=updPlugin();if(!U||!U.notifyAppReady)return;
 async function updCheck(force){const U=updPlugin();if(!U||!U.download)return'Esta versão do app não tem o atualizador.';
  if(S.st!=='idle')return'Atualização só é procurada com o app parado (sem corrida).';
  if(navigator.onLine===false)return'Sem internet.';
- if(!force&&Date.now()-Number(store.get('pista.updChecked',0))<3*3600000)return'Já procurou há pouco.';
+ if(!force&&Date.now()-Number(store.get('pista.updChecked',0))<15*60000)return'Já procurou há pouco.';
  let r;try{r=await fetch(`https://api.github.com/repos/${UPD_REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'})}catch(e){return'Não consegui falar com o GitHub ('+(e&&e.message||e)+').'}
  if(r.status===404)return'Nenhuma atualização publicada ainda.';
  if(!r.ok)return'O GitHub respondeu '+r.status+(r.status===403||r.status===429?' (limite de consultas; tente mais tarde)':'')+'.';
@@ -1753,12 +1750,7 @@ $('#hcBtn').onclick=hcSheet;hcPaint();const PRIV_URL='https://ricardomelosalles.
 function openPrivacy(){const C=window.Capacitor;
  if(NATIVE&&C&&C.isPluginAvailable&&C.isPluginAvailable('Browser')){capPlugin('Browser').open({url:PRIV_URL}).catch(()=>window.open(PRIV_URL,'_blank'))}
  else window.open(PRIV_URL,'_blank')}
-$('#privBtn').onclick=openPrivacy;$('#updBtn').onclick=async()=>{const b=$('#updBtn');b.disabled=true;b.textContent='Procurando atualização…';
- let m;try{m=await updCheck(true)}catch(e){m='Erro: '+(e&&e.message||e)}
- b.disabled=false;b.textContent='⟳ Procurar atualização do app';
- if(m==='ok'){sheet(`<h1>Atualização baixada</h1><p class="note">Para aplicar agora, toque em Reiniciar. O app fecha e abre de novo já atualizado.</p><div class="btns" style="margin-top:12px"><button class="sec" id="upL">Depois</button><button class="main" id="upN">Reiniciar</button></div>`);
-  $('#upL').onclick=close;$('#upN').onclick=()=>{close();updStart()}}
- else{sheet(`<h1>Atualização</h1><p class="note" style="word-break:break-word">${esc(m)}</p><div class="btns" style="margin-top:12px"><button class="main" id="upOk">OK</button></div>`);$('#upOk').onclick=close}};
+$('#privBtn').onclick=openPrivacy;
 $('#bgHelp').onclick=()=>bgGuide(false);
 
 /* Tela de gravação em tela cheia (mapa, cartão de dados e botões grandes) */

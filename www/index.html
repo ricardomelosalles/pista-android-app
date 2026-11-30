@@ -1175,6 +1175,7 @@ async function cloudSync(manual){
  if(!sbAuth||cloudBusy||!dbReady)return;cloudBusy=true;cloudMsg={t:'Sincronizando…',c:''};renderCloud();
  try{
   const uid=sbAuth.user.id,pushed=store.get('pista.syncPushed',{}),tomb=store.get('pista.tomb',{});let up=0,down=0;
+  let runErr=null;try{
   /* 1. enviar corridas novas ou alteradas */
   const todo=runs.filter(r=>pushed[r.id]===undefined||pushed[r.id]!==(r.upd||0));
   for(let i=0;i<todo.length;i+=10){const part=todo.slice(i,i+10);
@@ -1194,12 +1195,14 @@ async function cloudSync(manual){
     if(changed)store.set('pista.runs',runs)}finally{syncApplying=false}
    if(!rows||rows.length<25)break}
   localStorage.setItem('pista.lastPull',maxT);localStorage.setItem('pista.syncPushed',JSON.stringify(pushed));
+  }catch(e){if(e.net)throw e;runErr=e;console.warn('corridas',e)}
   /* 4. perfil, meta e preferências do treinador */
   const lp=Number(localStorage.getItem('pista.profUpd')||0),pp=Number(localStorage.getItem('pista.profPushed')||0);
   const pr=await sbReq('/rest/v1/profiles?select=data,updated_at&limit=1'),rp=pr&&pr[0]&&pr[0].data||null,ru=rp&&rp.upd||0;
   if(rp&&ru>lp){syncApplying=true;try{if(rp.profile)profile={...rp.profile};if(Number(rp.goal)>0)goal=Number(rp.goal);if(rp.coachPrefs)coachPrefs={...rp.coachPrefs};store.set('pista.profile',profile);store.set('pista.goal',goal);store.set('pista.coachPrefs',coachPrefs);coachPlan=null;store.set('pista.coachPlan',null)}finally{syncApplying=false}
    localStorage.setItem('pista.profUpd',String(ru));localStorage.setItem('pista.profPushed',String(ru));changed=true;navAvatar();if(!store.get('pista.onboarded',null))store.set('pista.onboarded',{v:2,at:Date.now(),cloud:1})}
   else if(lp>pp||!rp){const t=lp||Date.now();await sbReq('/rest/v1/profiles?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:uid,data:{profile,goal,coachPrefs,upd:t}}});localStorage.setItem('pista.profUpd',String(t));localStorage.setItem('pista.profPushed',String(t))}
+  if(runErr)throw runErr;
   localStorage.setItem('pista.lastSync',String(Date.now()));
   cloudMsg={t:up||down?`Sincronizado: ${up} enviada(s), ${down} recebida(s).`:'Tudo sincronizado.',c:'ok'};
   if(changed)refreshViews();
@@ -1212,8 +1215,9 @@ function renderCloud(){const C=$('#cloudCard');if(!C)return;
  const ls=Number(localStorage.getItem('pista.lastSync')||0),stale=cloudPending()>0&&Date.now()-ls>3*86400000;
  C.innerHTML=`<div class="cl-head"><span class="cl-ic">${CLOUD_IC}</span><div><b>Sua conta</b><small>${esc(sbAuth.user.email||'')}</small></div></div>
   ${stale?`<p class="cl-st err">Há dias sem conseguir salvar na nuvem (${cloudPending()} corrida(s) só neste aparelho). Verifique a internet.</p>`:''}
-  <div class="cl-btns"><button class="sec" id="clOut">Sair da conta</button></div>`;
- $('#clOut').onclick=logoutSheet}
+  <p class="cl-st ${cloudMsg.c==='err'?'err':''}" style="font-size:13px;margin:6px 0 10px">${cloudMsg.c==='err'?'Erro ao sincronizar: '+esc(cloudMsg.t):cloudBusy?'Sincronizando…':ls?'Sincronizado às '+new Date(ls).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' de '+new Date(ls).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'Ainda não sincronizou.'}</p>
+  <div class="cl-btns"><button class="sec" id="clSync">Sincronizar agora</button><button class="sec" id="clOut">Sair da conta</button></div>`;
+ $('#clOut').onclick=logoutSheet;$('#clSync').onclick=()=>cloudSync(true)}
 function loginSheet(mode){
  if(mode===true)mode='up';else if(mode===false||mode==null)mode='choose';
  const em0=esc(store.get('pista.lastEmail','')),E=(id,ph)=>`<label for="${id}">E-mail</label><input type="email" id="${id}" autocomplete="email" inputmode="email" placeholder="${ph||'voce@email.com'}" value="${em0}">`,

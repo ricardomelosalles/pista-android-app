@@ -1175,7 +1175,7 @@ async function cloudSync(manual){
  if(!sbAuth||cloudBusy||!dbReady)return;cloudBusy=true;cloudMsg={t:'Sincronizando…',c:''};renderCloud();
  try{
   const uid=sbAuth.user.id,pushed=store.get('pista.syncPushed',{}),tomb=store.get('pista.tomb',{});let up=0,down=0;
-  let runErr=null;try{
+  let runErr=null,changed=false;try{
   /* 1. enviar corridas novas ou alteradas */
   const todo=runs.filter(r=>pushed[r.id]===undefined||pushed[r.id]!==(r.upd||0));
   for(let i=0;i<todo.length;i+=10){const part=todo.slice(i,i+10);
@@ -1186,7 +1186,7 @@ async function cloudSync(manual){
   if(tids.length){await sbReq('/rest/v1/runs?on_conflict=user_id,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:tids.map(id=>({user_id:uid,id:Number(id),data:{upd:tomb[id]},deleted:true}))});
    tids.forEach(id=>delete pushed[id]);localStorage.setItem('pista.syncPushed',JSON.stringify(pushed));localStorage.removeItem('pista.tomb')}
   /* 3. baixar o que mudou na nuvem (outro aparelho) */
-  const since=localStorage.getItem('pista.lastPull')||'1970-01-01T00:00:00Z';let maxT=since,changed=false;
+  const since=localStorage.getItem('pista.lastPull')||'1970-01-01T00:00:00Z';let maxT=since;changed=false;
   for(let off=0;;off+=25){const rows=await sbReq(`/rest/v1/runs?select=id,data,deleted,updated_at&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc,id.asc&limit=25&offset=${off}`);
    syncApplying=true;try{for(const row of rows||[]){if(row.updated_at>maxT)maxT=row.updated_at;const id=Number(row.id),i=runs.findIndex(r=>r.id===id),ru=(row.data&&row.data.upd)||0;
      if(row.deleted){if(i>=0&&(runs[i].upd||0)<=ru){runs.splice(i,1);changed=true;down++}delete pushed[id];continue}

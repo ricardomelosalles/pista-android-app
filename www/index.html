@@ -616,14 +616,6 @@ function gpsStart(){
   onPos({coords:{accuracy:l.accuracy,latitude:l.latitude,longitude:l.longitude,altitude:l.altitude,heading:l.bearing,speed:l.speed},timestamp:l.time})})}
 function gpsStop(){const w=S.wid;S.wid=null;if(w==null)return;
  if(BG)Promise.resolve(w).then(id=>BG.removeWatcher({id})).catch(()=>{});else navigator.geolocation.clearWatch(w)}
-async function saveGallery(blob,name){
- const C=window.Capacitor;if(!NATIVE||!(C&&C.isPluginAvailable&&C.isPluginAvailable('Media')))return saveFile(blob,name);
- const M=capPlugin('Media');
- try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=no;r.readAsDataURL(blob)});
-  const dir=(await M.getAlbumsPath()).path+'/Pista';try{await M.createAlbum({name:'Pista'})}catch(e){}
-  await M.savePhoto({path:data,albumIdentifier:dir,fileName:name.replace(/\.jpg$/,'')+'-'+Date.now().toString(36)});
-  toast('Foto salva na galeria (álbum Pista)')
- }catch(e){alert('Não foi possível salvar na galeria.')}}
 async function saveFile(blob,name,text){
  if(!NATIVE){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);return}
  try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
@@ -853,7 +845,7 @@ function photoCard(r,fromFinish){
  <div class="ob-chips" id="pcE" style="margin-top:8px"><button class="ob-chip" data-e="classic">Clássico</button><button class="ob-chip" data-e="pista">Pista</button><button class="ob-chip" data-e="strava">Lateral</button><button class="ob-chip" id="pcId">Nome e data</button></div>
  <div class="btns"><label class="lb">Tirar foto<input type="file" accept="image/*" capture="environment" id="f1" hidden></label><label class="lb">Galeria<input type="file" accept="image/*" id="f2" hidden></label></div>
  <canvas id="pc" style="display:block;max-height:56vh;max-width:100%;width:auto;margin:12px auto 0;border-radius:14px"></canvas>
- <div class="shfoot"><div class="btns" id="fb"><button class="sec" id="fs">Compartilhar</button><button class="main" id="fd">Salvar na galeria</button></div>
+ <div class="shfoot"><div class="btns" id="fb"><button class="main" id="fs" style="width:100%">Compartilhar</button></div>
  <button class="link" id="fx" style="width:100%;text-align:center;margin-top:6px">${fromFinish?'Concluir':'Voltar'}</button></div>`);
  const bgOf=async()=>{if(!cache[mode])cache[mode]=mode==='photo'?bgPhoto(img):mode==='map'?((await bgMap(r))||bgBrand(r)):bgBrand(r);return cache[mode]};
  let tk=0;const draw=async()=>{const my=++tk;document.querySelectorAll('#pcM .ob-chip[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));document.querySelectorAll('#pcE .ob-chip[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===est));$('#pcId').classList.toggle('on',idt);{const o=$('#pcOv');if(o){o.classList.toggle('on',ov);o.style.opacity=mode==='photo'?1:.45}}$('#pc').style.opacity=.35;
@@ -866,8 +858,7 @@ function photoCard(r,fromFinish){
  const load=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{img=im;delete cache.photo;mode='photo';draw()};im.src=URL.createObjectURL(f)};
  $('#f1').onchange=$('#f2').onchange=load;
  const nm='pista-'+new Date(r.date).toISOString().slice(0,10)+'.jpg',blob=cb=>$('#pc').toBlob(cb,'image/jpeg',.92),keep=()=>{r.title=title.trim()||autoTitle(r.date);store.set('pista.runs',runs)};
- $('#fd').onclick=()=>{keep();blob(b=>saveGallery(b,nm))};
- $('#fs').onclick=()=>{keep();blob(b=>{if(NATIVE)return saveFile(b,nm);const f=new File([b],nm,{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Minha corrida'}).catch(()=>{});else alert('Compartilhar não está disponível aqui. Use Salvar na galeria.')})};
+  $('#fs').onclick=()=>{keep();blob(b=>{if(NATIVE)return saveFile(b,nm);const f=new File([b],nm,{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Minha corrida'}).catch(()=>{});else saveFile(b,nm)})};
  $('#fx').onclick=()=>{keep();close();openRun(r.id)};
  draw()}
 
@@ -1745,7 +1736,7 @@ const hcOn=()=>store.get('pista.hc',false)===true;
 function hcPaint(){const e=$('#hcState');if(e)e.textContent=hcOn()?'ligado':'desligado'}
 function hcPayload(r){
  const t0=Number(r.date),act=Number(r.time)||0,end=Math.max(Number(r.end)||0,t0+act*1000+1000);
- const out={activityType:'running',startDate:new Date(t0).toISOString(),endDate:new Date(end).toISOString(),distance:Math.round(Number(r.dist)||0),metadata:{title:r.title||'Corrida no Pista'}};
+ const out={activityType:'running',startDate:new Date(t0).toISOString(),endDate:new Date(end).toISOString(),distance:Math.round(Number(r.dist)||0),metadata:{title:r.title?r.title+' · Pista':'Corrida no Pista'}};
  const kg=Number(profile.weight);if(kg>=30&&kg<=250&&r.dist>0)out.calories=Math.round(kg*r.dist/1000);
  const route=[];let last=0;(r.pts||[]).forEach(p=>{const ts=t0+Math.round((Number(p[3])||0)*1000);if(!Number.isFinite(p[0])||!Number.isFinite(p[1])||ts<=last||ts>end)return;last=ts;const q={timestamp:new Date(ts).toISOString(),lat:p[0],lng:p[1]};if(Number.isFinite(p[4]))q.alt=p[4];route.push(q)});
  if(route.length>1)out.route=route;return out}
@@ -1789,7 +1780,7 @@ const HC_NOMES={WRITE_WORKOUTS:'Exercício',WRITE_ROUTE:'Trajeto do exercício',
 async function hcPermCheck(){const H=hcPlugin(),box=$('#hcPerm');if(!H||!box||!H.checkHealthPermissions)return;
  let g={};try{const r=await H.checkHealthPermissions({permissions:HC_PERMS});g=(r&&r.permissions)||{}}catch(e){return}
  if(!$('#hcPerm'))return;const falta=HC_PERMS.filter(p=>!g[p]);
- box.innerHTML='<p class="note" style="margin-bottom:4px"><b>Permissões no Health Connect:</b></p><ul class="note" style="margin:0 0 8px;padding-left:20px;list-style:none">'+HC_PERMS.map(p=>`<li>${g[p]?'✅':'❌'} ${HC_NOMES[p]}</li>`).join('')+'</ul>'+(falta.length?'<button class="main" id="hcFix" style="width:100%">Liberar as permissões que faltam</button>':'');
+ box.innerHTML=falta.length?'<p class="note">Falta liberar '+falta.map(p=>HC_NOMES[p].toLowerCase()).join(', ')+' no Health Connect.</p><button class="main" id="hcFix" style="width:100%">Liberar permissões</button>':'';
  const fx=$('#hcFix');if(fx)fx.onclick=async()=>{fx.disabled=true;try{await H.requestHealthPermissions({permissions:HC_PERMS})}catch(e){}hcPermCheck()}}
 $('#hcBtn').onclick=hcSheet;hcPaint();const PRIV_URL='https://ricardomelosalles.github.io/pista-android-app/privacidade.html';
 function openPrivacy(){const C=window.Capacitor;

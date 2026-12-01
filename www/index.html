@@ -1756,7 +1756,7 @@ async function hcSave(r,quiet){const H=hcPlugin();if(!H||!hcOn()||!r||r.hc||!(r.
  for(let k=0;k<4;k++){
   try{await H.saveWorkout(pl);r.hc=1;store.set('pista.runs',runs);hcLastErr='';if(!quiet)toast('Corrida enviada ao Health Connect');return true}
   catch(e){m=String(e&&e.message||e);console.warn('Health Connect',m);
-   if(/ROUTE/i.test(m)&&pl.route)delete pl.route;else if(/CALORIES/i.test(m)&&pl.calories!=null)delete pl.calories;else if(/DISTANCE/i.test(m)&&pl.distance!=null)delete pl.distance;else break}}
+   if((/ROUTE|cannot be cast/i.test(m))&&pl.route)delete pl.route;else if(/CALORIES/i.test(m)&&pl.calories!=null)delete pl.calories;else if(/DISTANCE/i.test(m)&&pl.distance!=null)delete pl.distance;else break}}
  hcLastErr=m;if(!quiet)toast(/WORKOUTS|permission/i.test(m)?'Health Connect sem permissão. Abra Você › Mais › Health Connect.':'Não foi possível enviar ao Health Connect');return false}
 async function hcEnable(){const H=hcPlugin();if(!H)return 'noplugin';
  try{const a=await H.isHealthAvailable();if(!a||!a.available)return 'unavailable'}catch(e){return 'unavailable'}

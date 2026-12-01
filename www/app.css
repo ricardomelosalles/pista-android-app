@@ -437,3 +437,15 @@ body.mapdark .rec-credit,body.mapdark #s0 .map-credit{background:rgba(20,20,20,.
 .go-auto{display:flex;align-items:center;gap:8px;margin:12px auto 0;padding:6px 12px;border-radius:99px;font-size:13px;color:var(--mut);background:#F3F7FD}
 .go-auto i{width:10px;height:10px;border-radius:50%;background:#B8C4D2}.go-auto.on i{background:#14B8A6}.go-auto b{color:var(--ink)}
 #rec.autop .rec-hd b{color:#B45309}
+
+/* medalhas */
+.md-count{color:var(--mut);font-size:14px}.md-count b{color:var(--ink);font-size:18px}
+.md-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.md-mini{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}.md-mini small{font-size:11px;line-height:1.2;color:var(--mut)}
+.md-h{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.md-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.md-tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:center;font:inherit;color:inherit}
+.md-tile b{font-size:12px;line-height:1.2}.md-tile small{font-size:11px;color:var(--mut);min-height:12px;width:80%}
+.md-tile:not(.on) b{color:var(--mut)}
+.md-bar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.md-bar i{display:block;height:100%}
+.md-info{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px}.md-info span{color:var(--mut)}

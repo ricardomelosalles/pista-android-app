@@ -7,7 +7,7 @@ function streakWeeks(){const set=new Set(runs.map(r=>weekStart(r.date)));let w=w
 function renderProfile(){
  $('#pfName').textContent=profile.name||'Corredor';$('#pfCount').textContent=runs.length+(runs.length===1?' atividade':' atividades');
  const st=streakWeeks();$('#pfStreak').innerHTML=st?FLAME+'<b>'+st+'</b> '+(st===1?'semana seguida':'semanas seguidas'):'<span style="color:var(--mut)">Corra esta semana para começar sua sequência</span>';
- $('#pfAv').innerHTML=avatarHTML();navAvatar();renderGoals();renderList();renderCloud();
+ $('#pfAv').innerHTML=avatarHTML();navAvatar();renderGoals();renderList();renderCloud();if(typeof renderMedalsCard==='function')renderMedalsCard();
  $('#storageInfo').textContent=runs.length+(runs.length===1?' corrida':' corridas')+(dbReady?' no banco local do aparelho.':' neste aparelho.');try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(s=>{const mb=(s.usage||0)/1048576;$('#storageInfo').textContent+=` Espaço usado pelo Pista: ${mb.toFixed(1).replace('.',',')} MB.`}).catch(()=>{})}catch(e){}
  updVersionText().then(t=>{if(t)$('#storageInfo').textContent+=' '+t+'.'})
 

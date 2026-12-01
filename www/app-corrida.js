@@ -150,6 +150,7 @@ function saveScreen(r){
  [[5000,'5 km'],[10000,'10 km']].forEach(([m,n])=>{const t=r.best&&r.best[m];if(t){const o=ob(m);if(o.length&&t<Math.min(...o))bd.push('Novo recorde nos '+n+': '+fT(t))}});
  if(others.length&&r.dist>Math.max(...others.map(x=>x.dist)))bd.push('Corrida mais longa até hoje');
  const op=others.filter(x=>x.dist>=1000).map(x=>x.time/(x.dist/1000));if(r.dist>=1000&&op.length>=2&&pace<Math.min(...op))bd.push('Melhor ritmo médio');
+ try{if(typeof medalsNewFrom==='function')medalsNewFrom(r).filter(m=>!(m.id==='c1'&&!others.length)).forEach(m=>bd.push('Nova medalha: '+m.name))}catch(e){}
  const STAR='<svg viewBox="0 0 24 24" width="16" height="16" fill="#E0A100" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
  /* parciais */
  const ps=(r.splits||[]).map((t,i)=>t-(r.splits[i-1]||0)),fast=ps.length?Math.min(...ps):0,slow=ps.length?Math.max(...ps):0;

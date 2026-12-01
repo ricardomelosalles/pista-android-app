@@ -223,8 +223,8 @@ body.rec nav{display:none}
 .rec-card{position:absolute;z-index:1000;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);background:#fff;border-radius:18px;box-shadow:0 4px 18px rgba(0,0,0,.2);padding:10px 14px 12px}
 .rec-hd{display:flex;align-items:center;justify-content:center;position:relative;min-height:34px}
 .rec-hd b{font-size:20px;color:var(--mut)}.rec-hd button{position:absolute;right:-4px;top:0;padding:6px;color:#10222E}
-.rec-grid{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:6px}
-.rec-grid b{display:block;font-size:34px;line-height:1.1}.rec-grid span{font-size:14px;color:var(--mut)}
+.rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;text-align:center;margin-top:6px}.rec-grid>div{min-width:0}
+.rec-grid b{display:flex;align-items:flex-end;justify-content:center;height:38px;font-size:34px;line-height:1.1;white-space:nowrap;overflow:hidden}.rec-grid span{display:block;font-size:14px;line-height:1.25;color:var(--mut);text-wrap:balance;overflow-wrap:anywhere}
 .rec-more{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.rec-card.open .rec-more{display:block}
 #rSeg{margin-top:8px}#rSeg b{font-size:20px}
 .rec-sheet{position:absolute;z-index:1000;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:22px 16px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.18)}
@@ -561,7 +561,7 @@ window.addEventListener('error',function(e){rm();var d=document.createElement('d
  <button class="rec-fab" id="recNorth" aria-label="Voltar para o norte"><svg id="recNorthIc" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M24 4l-5 8h10z" fill="#E5322D"/><text x="24" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#10222E" font-family="system-ui,sans-serif">N</text></svg></button><span class="rec-credit">© OpenStreetMap · OpenMapTiles</span><div class="rec-col"><button class="rec-fab" id="recLayers" aria-label="Camadas do mapa"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span class="rec-badge" id="recBadge">1</span></button><button class="rec-fab txt" id="rec3d" aria-label="Alternar 3D">3D</button><button class="rec-fab" id="recCenter" aria-label="Centralizar no mapa"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button></div><div class="rec-pop" id="recPop" hidden><label><input type="checkbox" id="popPoi" checked>Lugares no mapa</label><label><input type="checkbox" id="popB3d">Prédios em 3D</label><div class="pop-t">Cor do mapa</div><div class="pop-seg" id="popTheme"><button data-v="light">Claro</button><button data-v="dark">Escuro</button></div></div>
  <div class="rec-card" id="recCard">
   <div class="rec-hd"><b id="rTitle">Corrida</b><button id="rExp" aria-label="Ver dados ampliados"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>
-  <div class="rec-grid"><div><b class="num" id="rTm">0:00</b><span>Tempo</span></div><div><b class="num" id="rAp">-:--</b><span style="white-space:nowrap">Média parcial (/km)</span></div><div><b class="num" id="rDist">0,00</b><span>Distância (km)</span></div></div>
+  <div class="rec-grid"><div><b class="num" id="rTm">0:00</b><span>Tempo</span></div><div><b class="num" id="rAp">-:--</b><span>Média /km</span></div><div><b class="num" id="rDist">0,00</b><span>Distância (km)</span></div></div>
   <div class="rec-more"><div class="rec-grid"><div><b class="num" id="rCp">-:--</b><span>Ritmo atual</span></div><div><b class="num" id="rHr">—</b><span>Batimentos</span></div><div><b class="num" id="rLaps">0</b><span>Voltas</span></div></div><div id="rSeg" hidden></div></div>
  </div>
  <div id="rBig" hidden>
@@ -616,11 +616,19 @@ function gpsStart(){
   onPos({coords:{accuracy:l.accuracy,latitude:l.latitude,longitude:l.longitude,altitude:l.altitude,heading:l.bearing,speed:l.speed},timestamp:l.time})})}
 function gpsStop(){const w=S.wid;S.wid=null;if(w==null)return;
  if(BG)Promise.resolve(w).then(id=>BG.removeWatcher({id})).catch(()=>{});else navigator.geolocation.clearWatch(w)}
+async function saveGallery(blob,name){
+ const C=window.Capacitor;if(!NATIVE||!(C&&C.isPluginAvailable&&C.isPluginAvailable('Media')))return saveFile(blob,name);
+ const M=capPlugin('Media');
+ try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=no;r.readAsDataURL(blob)});
+  const dir=(await M.getAlbumsPath()).path+'/Pista';try{await M.createAlbum({name:'Pista'})}catch(e){}
+  await M.savePhoto({path:data,albumIdentifier:dir,fileName:name.replace(/\.jpg$/,'')+'-'+Date.now().toString(36)});
+  toast('Foto salva na galeria (álbum Pista)')
+ }catch(e){alert('Não foi possível salvar na galeria.')}}
 async function saveFile(blob,name,text){
  if(!NATIVE){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);return}
  try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
   const f=await capPlugin('Filesystem').writeFile({path:name,data:b64,directory:'CACHE'});
-  await capPlugin('Share').share(text?{title:name,text,files:[f.uri],dialogTitle:'Compartilhar'}:{title:name,url:f.uri,dialogTitle:'Salvar ou enviar'})
+  await capPlugin('Share').share(text?{title:name,text,files:[f.uri],dialogTitle:'Compartilhar'}:{title:name,url:f.uri,dialogTitle:'Compartilhar'})
  }catch(e){if(!/cancel/i.test(String((e&&e.message)||e)))alert('Não foi possível salvar o arquivo.')}}
 const esc=s=>String(s==null?'':s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 function normRun(r){const n=v=>Number.isFinite(Number(v))?Number(v):0,a=x=>Array.isArray(x)?x:[];return{...r,id:n(r.id),date:n(r.date),dist:n(r.dist),time:n(r.time),pts:a(r.pts).filter(p=>Array.isArray(p)&&p.length>=4),splits:a(r.splits).map(Number).filter(Number.isFinite),mlaps:a(r.mlaps).filter(x=>Array.isArray(x)&&x.length>=2),laps:a(r.laps).map(l=>({n:String(l&&l.n!=null?l.n:''),t:n(l&&l.t),d:n(l&&l.d)})),hr:r.hr&&Number(r.hr.avg)>0?{avg:Math.round(Number(r.hr.avg)),max:Number(r.hr.max)>0?Math.round(Number(r.hr.max)):undefined}:null}}
@@ -663,7 +671,9 @@ function glLoad(){if(window.MAPAGL)return Promise.resolve(window.MAPAGL);if(glP)
  glP=gl('vendor/').catch(()=>gl('')).then(({G,d})=>{if(d===''&&!document.querySelector('link[href="mapa.css"]')){const c=document.createElement('link');c.rel='stylesheet';c.href='mapa.css';document.head.appendChild(c)}G.setWorkerUrl(new URL('./'+d+'mapa-worker.js',document.baseURI).href);window.MAPAGL=G;try{recUI()}catch(e){}return G})
   .catch(e=>{console.warn(e);GLFAIL=1;glP=null;try{recUI()}catch(x){}throw e});
  glP.catch(()=>{});return glP}
-addEventListener('online',()=>{GLFAIL=0});
+addEventListener('online',()=>{GLFAIL=0;try{MAPS.forEach(m=>{if(m.gl&&m.styleOk)tileRetry(m,500)})}catch(e){}});
+/* blocos do mapa que falharam (internet fraca) não voltam sozinhos: recarrega a fonte depois de alguns segundos */
+function tileRetry(m,wait){if(m.rt||!m.map)return;m.rt=setTimeout(()=>{m.rt=0;if(!m.box.isConnected)return;try{const st=m.map.getStyle();for(const id in st.sources){const src=m.map.getSource(id);if(src&&src.setTiles&&Array.isArray(src.tiles)&&src.tiles.length)src.setTiles(src.tiles.slice())}}catch(e){}},wait||6000)}
 addEventListener('load',()=>setTimeout(glLoad,S.st==='idle'?3000:0));
 const GLSTYLE='https://tiles.openfreemap.org/styles/liberty',GLDARK='https://tiles.openfreemap.org/styles/dark';
 /* tema do mapa: automático (escuro das 18h às 6h), claro ou escuro; corridas salvas ficam sempre no claro */
@@ -726,7 +736,7 @@ function showRouteGL(box,P,live,hint){
   m.meEl=el;m.cone=el.firstChild;m.me=new GL.Marker({element:el,anchor:'center'}).setLngLat([0,0]).addTo(map);
   const tryInit=()=>{if(m.ready)return;try{glInit(m)}catch(e){}};
   map.on('styledata',()=>{m.styleOk=true;tryInit()});map.on('load',tryInit);
-  map.on('error',()=>{if(!m.ready&&!m.styleOk&&!m.fb){m.fb=1;const a=m.args;glFail(box);if(rec){try{recUI()}catch(e){}}else if(box.isConnected)showRoute(box,a[0],a[1],a[2])}});
+  map.on('error',ev=>{if(m.styleOk&&ev&&(ev.tile||ev.sourceId))tileRetry(m);if(!m.ready&&!m.styleOk&&!m.fb){m.fb=1;const a=m.args;glFail(box);if(rec){try{recUI()}catch(e){}}else if(box.isConnected)showRoute(box,a[0],a[1],a[2])}});
   map.on('dragstart',()=>{m.follow=false;m.userMoved=1;if(rec)document.getElementById('recCenter').classList.add('off')});
   if(rec){map.on('click',()=>{document.getElementById('recPop').hidden=true});
   const nIc=document.getElementById('recNorthIc'),b3=document.getElementById('rec3d');
@@ -798,7 +808,7 @@ function identTL(g,r,x,y){
  g.restore()}
 function cardStyled(r,bg,title,mode,lg,ov,est,idt){
  const c=$('#pc'),g=c.getContext('2d'),F="Barlow,system-ui,sans-serif",FC="'Barlow Condensed','Arial Narrow',sans-serif";c.width=SW;c.height=SH;g.drawImage(bg,0,0);
- let el=0;try{el=Math.round((r.gpsStats||routeStats(r.pts)).ascent||0)}catch(e){}
+ let el=0;try{el=Math.round(statsOf(r).ascent||0)}catch(e){}
  const pace=fP(r.time/(r.dist/1000))+' /km',dt=new Date(r.date).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
  g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=12;g.fillStyle='#fff';
  if(est==='pista'){
@@ -808,20 +818,21 @@ function cardStyled(r,bg,title,mode,lg,ov,est,idt){
   if(lg){g.shadowBlur=0;const h=110,w=lg.width/lg.height*h;g.drawImage(lg,70,70,w,h);g.shadowBlur=12}
   if(idt)identTL(g,r,75,250);let fs=idt?40:48;g.font=`600 ${fs}px ${F}`;while(g.measureText(title).width>520&&fs>26){fs-=2;g.font=`600 ${fs}px ${F}`}g.fillStyle='#fff';g.globalAlpha=idt?.85:1;g.fillText(title,75,idt&&(profile.name||'').trim()?378:idt?318:310);g.globalAlpha=1;
   g.font=`700 300px ${FC}`;const km=fK(r.dist);g.fillText(km,70,1560);const kw=g.measureText(km).width;g.font=`600 80px ${F}`;g.fillText('km',90+kw,1560);
-  const it=[[pace.replace(' /km',''),'ritmo /km'],[fDur(r.time),'tempo']];if(r.hr)it.push([r.hr.avg+'','bpm médio']);if(el)it.push([el+' m','elevação']);
-  it.forEach((x,i)=>{const px=75+i*(it.length>3?250:330);g.font=`700 100px ${FC}`;g.fillText(x[0],px,1715);g.font=`500 38px ${F}`;g.globalAlpha=.9;g.fillText(x[1],px,1775);g.globalAlpha=1});
+  const it=[[pace.replace(' /km',''),'ritmo /km'],[fT(r.time),'tempo']];if(r.hr)it.push([r.hr.avg+'','bpm médio']);if(el)it.push([el+' m','elevação']);
+  it.forEach((x,i)=>{const cw=it.length>3?250:330,px=75+i*cw;fitF(g,x[0],700,100,FC,cw-30,50);g.fillText(x[0],px,1715);g.font=`500 38px ${F}`;g.globalAlpha=.9;g.fillText(x[1],px,1775);g.globalAlpha=1});
   if(ov&&mode==='photo')drawRouteOv(g,r.pts,SW-75-440,120,440,520);
  }else{
   const sh=g.createLinearGradient(SW*.35,0,SW,0);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sh;g.fillRect(SW*.35,0,SW*.65,SH);
   g.fillStyle='#fff';g.textAlign='center';const cx=SW*.74;
   if(lg){g.shadowBlur=0;const h=100,w=lg.width/lg.height*h;g.drawImage(lg,cx-w/2,430,w,h);g.shadowBlur=12}
-  const it=[['Distância',fK(r.dist)+' km'],['Ritmo',pace],['Tempo',fDur(r.time)]];if(el)it.push(['Elevação',el+' m']);if(r.hr)it.push(['FC méd',r.hr.avg+' bpm']);
-  it.forEach((x,i)=>{const y=640+i*165;g.font=`500 38px ${F}`;g.globalAlpha=.92;g.fillText(x[0],cx,y);g.globalAlpha=1;g.font=`700 76px ${FC}`;g.fillText(x[1],cx,y+78)});
+  const it=[['Distância',fK(r.dist)+' km'],['Ritmo',pace],['Tempo',fT(r.time)]];if(el)it.push(['Elevação',el+' m']);if(r.hr)it.push(['FC méd',r.hr.avg+' bpm']);
+  it.forEach((x,i)=>{const y=640+i*165;g.font=`500 38px ${F}`;g.globalAlpha=.92;g.fillText(x[0],cx,y);g.globalAlpha=1;fitF(g,x[1],700,76,FC,(SW-cx)*2-60,36);g.fillText(x[1],cx,y+78)});
   if(ov&&mode==='photo')drawRouteOv(g,r.pts,SW-640,560,560,700);
   g.textAlign='center';g.font=`700 70px ${F}`;g.lineJoin='round';g.lineWidth=10;g.strokeStyle='rgba(0,0,0,.85)';g.shadowBlur=0;g.strokeText(title,SW/2,1780);g.fillText(title,SW/2,1780);
   if(idt)identTL(g,r,75,150);
  }
  if(mode==='map'){g.shadowBlur=0;g.textAlign='left';g.font=`500 24px ${F}`;g.globalAlpha=.8;g.fillStyle='#fff';g.fillText('© OpenStreetMap',75,1880);g.globalAlpha=1}}
+function fitF(g,t,w,px,fam,maxW,min){let z=px;g.font=`${w} ${z}px ${fam}`;while(g.measureText(t).width>maxW&&z>min){z-=2;g.font=`${w} ${z}px ${fam}`}}
 function cardCompose(r,bg,title,mode,lg,ov,est,idt){
  if(est==='pista'||est==='strava')return cardStyled(r,bg,title,mode,lg,ov,est,idt);
  const c=$('#pc'),g=c.getContext('2d'),F="Barlow,system-ui,sans-serif";c.width=SW;c.height=SH;g.drawImage(bg,0,0);
@@ -829,8 +840,8 @@ function cardCompose(r,bg,title,mode,lg,ov,est,idt){
  g.textAlign='left';g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=10;
  let fs=62;g.font=`600 ${fs}px ${F}`;while(g.measureText(title).width>640&&fs>34){fs-=3;g.font=`600 ${fs}px ${F}`}g.fillText(title,75,1712);
  if(lg){g.shadowBlur=0;const h=92,w=lg.width/lg.height*h;g.drawImage(lg,SW-70-w,1712-h+14,w,h);g.shadowBlur=10}
- const it=[['Distância',fK(r.dist)+' km'],['Ritmo',fP(r.time/(r.dist/1000))+' /km'],['Tempo',fDur(r.time)]];if(r.hr)it.push(['Batimentos',r.hr.avg+' bpm']);
- const cw=(SW-150)/it.length;it.forEach((x,i)=>{const px=75+i*(it.length===3?325:cw);g.font=`500 32px ${F}`;g.globalAlpha=.9;g.fillText(x[0],px,1790);g.globalAlpha=1;g.font=`600 ${it.length===3?66:54}px ${F}`;g.fillText(x[1],px,1862)});
+ const it=[['Distância',fK(r.dist)+' km'],['Ritmo',fP(r.time/(r.dist/1000))+' /km'],['Tempo',fT(r.time)]];if(r.hr)it.push(['Batimentos',r.hr.avg+' bpm']);
+ const cw=(SW-150)/it.length;it.forEach((x,i)=>{const px=75+i*(it.length===3?325:cw);g.font=`500 32px ${F}`;g.globalAlpha=.9;g.fillText(x[0],px,1790);g.globalAlpha=1;fitF(g,x[1],600,it.length===3?66:54,F,(it.length===3?325:cw)-24,30);g.fillText(x[1],px,1862)});
  if(mode==='map'){g.shadowBlur=0;g.font=`500 24px ${F}`;g.globalAlpha=.8;g.fillText('© OpenStreetMap',75,1648);g.globalAlpha=1}
  if(ov&&mode==='photo')drawRouteOv(g,r.pts,SW-75-440,120,440,520);
  if(idt){const t=g.createLinearGradient(0,0,0,360);t.addColorStop(0,'rgba(0,0,0,.5)');t.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=t;g.fillRect(0,0,SW,360);identTL(g,r,75,150)}}
@@ -855,7 +866,7 @@ function photoCard(r,fromFinish){
  const load=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{img=im;delete cache.photo;mode='photo';draw()};im.src=URL.createObjectURL(f)};
  $('#f1').onchange=$('#f2').onchange=load;
  const nm='pista-'+new Date(r.date).toISOString().slice(0,10)+'.jpg',blob=cb=>$('#pc').toBlob(cb,'image/jpeg',.92),keep=()=>{r.title=title.trim()||autoTitle(r.date);store.set('pista.runs',runs)};
- $('#fd').onclick=()=>{keep();blob(b=>saveFile(b,nm))};
+ $('#fd').onclick=()=>{keep();blob(b=>saveGallery(b,nm))};
  $('#fs').onclick=()=>{keep();blob(b=>{if(NATIVE)return saveFile(b,nm);const f=new File([b],nm,{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'Minha corrida'}).catch(()=>{});else alert('Compartilhar não está disponível aqui. Use Salvar na galeria.')})};
  $('#fx').onclick=()=>{keep();close();openRun(r.id)};
  draw()}
@@ -932,7 +943,8 @@ async function liveNotify(force){
   await LN.schedule({notifications:[{id:NID,title,body,channelId:'pista_live',ongoing:true,autoCancel:false}]});
   if(!nfOn)liveNotifyOff()
  }catch(e){}}
-function liveNotifyOff(){nfOn=false;nfTxt='';nfT=0;if(!NATIVE)return;try{const LN=capPlugin('LocalNotifications');if(LN&&LN.cancel)LN.cancel({notifications:[{id:NID}]})}catch(e){}}
+function liveNotifyOff(){nfOn=false;nfTxt='';nfT=0;if(!NATIVE)return;try{const LN=capPlugin('LocalNotifications');if(!LN)return;/* cancel() só apaga as agendadas; a que já está na barra sai com removeDeliveredNotifications */
+ if(LN.removeDeliveredNotifications)LN.removeDeliveredNotifications({notifications:[{id:NID,title:'',body:''}]}).catch(()=>{});if(LN.cancel)LN.cancel({notifications:[{id:NID}]}).catch(()=>{})}catch(e){}}
 function live(){liveNotify();autoCheck();segTick();if($('#s0').classList.contains('on'))liveUI();if(S.st!=='idle'&&Date.now()-lastSessionSave>15000){saveActiveSession();lastSessionSave=Date.now()}}
 function liveUI(){segUI();if(S.st!=='idle'){recUI();return}$('#dist').textContent=fK(S.dist);$('#tm').textContent=fT(el());$('#cp').textContent=fP(curPace());$('#ap').textContent=fP(S.dist>=50?el()/(S.dist/1000):NaN);showRoute($('#map'),S.pts,S.st==='running'||(S.st==='idle'&&LIVE.lat!=null));idleMap()}
 function ui(){const m=$('#bmain'),e=$('#bend');
@@ -951,6 +963,17 @@ function toggle(){
  if(S.st==='idle')return start();
  if(S.st==='running'){S.act+=Date.now()-S.last;S.st='paused';S.auto=false;gpsStop();try{S.wl&&S.wl.release()}catch(e){}S.wl=null}else{S.last=Date.now();S.gap=true;S.st='running';S.auto=false;S.moveT=Date.now();if(S.wid==null)gpsStart();clearInterval(S.tick);S.tick=setInterval(live,1000);lock()}
  saveActiveSession();ui()}
+/* Subida acumulada: a altitude do GPS oscila muito; usa só pontos com boa precisão,
+   média aparada numa janela de ±40 s e só conta subidas de 5 m ou mais */
+function elevGain(P,W=40,H=5){
+ const q=P.filter(p=>p[4]!=null&&Number.isFinite(Number(p[4]))&&!(Number(p[5])>20)).map(p=>[Number(p[3]),Number(p[4])]);
+ if(q.length<10)return 0;const n=q.length,sm=[];let j0=0,j1=0;
+ for(let i=0;i<n;i++){while(q[j0][0]<q[i][0]-W)j0++;while(j1<n-1&&q[j1+1][0]<=q[i][0]+W)j1++;
+  const w=q.slice(j0,j1+1).map(x=>x[1]).sort((a,b)=>a-b),k=Math.floor(w.length/4),c=w.length-2*k>0?w.slice(k,w.length-k):w;sm.push(c.reduce((a,b)=>a+b,0)/c.length)}
+ let a=0,ref=sm[0];for(const v of sm){if(v-ref>=H){a+=v-ref;ref=v}else if(ref-v>=H)ref=v}return Math.round(a)}
+const STATS=new Map();
+function statsOf(r){if(!r)return{};const P=Array.isArray(r.pts)?r.pts:[];if(P.length<2)return r.gpsStats||{};
+ const k=r.id+':'+P.length;let z=STATS.get(k);if(!z){z={...routeStats(P),...(r.gpsStats?{maxSpeed:r.gpsStats.maxSpeed,gpsAccuracy:r.gpsStats.gpsAccuracy}:{})};z.ascent=elevGain(P);STATS.set(k,z)}return z}
 function routeStats(points){
  const P=Array.isArray(points)?points:[];let ascent=0,maxSpeed=0,accSum=0,accN=0;
  for(const p of P)if(Number.isFinite(p[5])){accSum+=p[5];accN++}
@@ -959,9 +982,7 @@ function routeStats(points){
   const dt=Number(P[i][3])-Number(P[j][3]),dd=Number(P[i][2])-Number(P[j][2]);
   if(dt>=10&&dd>=0)maxSpeed=Math.max(maxSpeed,dd/dt*3.6);
  }
- const alt=P.map(p=>p[4]==null?NaN:Number(p[4])).filter(Number.isFinite);
- if(alt.length>10){const sm=alt.map((_,i)=>{let t=0,n=0;for(let k=Math.max(0,i-7);k<=Math.min(alt.length-1,i+7);k++){t+=alt[k];n++}return t/n});
-  let ref=sm[0];for(const v of sm){if(v-ref>=3){ascent+=v-ref;ref=v}else if(ref-v>=3)ref=v}}
+ ascent=elevGain(P);
  return {ascent:Math.round(ascent),maxSpeed:+maxSpeed.toFixed(1),gpsAccuracy:accN?+(accSum/accN).toFixed(1):null};
 }
 const rd=q=>[q[0],q[1],q[2],q[3],q[4]==null?null:Math.round(q[4]*10)/10,q[5]==null?null:Math.round(q[5])];
@@ -995,7 +1016,7 @@ const EFFORT=['Muito leve','Leve','Leve','Moderado','Moderado','Forte','Forte','
 function svClose(){MAPS.forEach((m,b)=>{if(b.id==='svmap'){try{m.map.remove()}catch(e){}MAPS.delete(b)}});$('#save').hidden=true;$('#svBody').innerHTML='';if(curTab===0)previewStart()}
 function saveScreen(r){
  const gears=[...new Set(runs.map(x=>x.gear).filter(Boolean))],others=runs.filter(x=>x.id!==r.id),pace=r.time/(r.dist/1000);
- const z=r.gpsStats||(r.pts.length?routeStats(r.pts):{}),elev=Math.round(z.ascent||0);
+ const z=statsOf(r),elev=Math.round(z.ascent||0);
  /* conquistas desta corrida */
  const bd=[];const ob=m=>others.map(x=>x.best&&x.best[m]>0?x.best[m]:null).filter(Boolean);
  if(!others.length)bd.push('Primeira corrida no Pista!');
@@ -1063,7 +1084,7 @@ function weekStart(ts,back=0){const d=new Date(ts);d.setHours(0,0,0,0);d.setDate
 function renderGoals(){
  const ws=[];for(let i=11;i>=0;i--)ws.push(weekStart(Date.now(),i));
  const tot=ws.map((s,i)=>runs.filter(r=>r.date>=s&&(i==11||r.date<ws[i+1])).reduce((a,r)=>a+r.dist,0)/1000);
- const cur=tot[11];{const wr=runs.filter(r=>r.date>=ws[11]);$('#wDist').textContent=cur.toFixed(2).replace('.',',')+' km';$('#wTime').textContent=fHM(wr.reduce((a,r)=>a+r.time,0));$('#wElev').textContent=Math.round(wr.reduce((a,r)=>a+((r.gpsStats||routeStats(r.pts)).ascent||0),0))+' m'}$('#gv').textContent=cur.toFixed(1).replace('.',',');$('#gb').style.width=Math.min(100,cur/goal*100)+'%';
+ const cur=tot[11];{const wr=runs.filter(r=>r.date>=ws[11]);$('#wDist').textContent=cur.toFixed(2).replace('.',',')+' km';$('#wTime').textContent=fHM(wr.reduce((a,r)=>a+r.time,0));$('#wElev').textContent=Math.round(wr.reduce((a,r)=>a+(statsOf(r).ascent||0),0))+' m'}$('#gv').textContent=cur.toFixed(1).replace('.',',');$('#gb').style.width=Math.min(100,cur/goal*100)+'%';
  $('#gt').textContent=cur>=goal?`Meta de ${goal} km batida!`:`Faltam ${(goal-cur).toFixed(1).replace('.',',')} km de ${goal} km`;
  const mx=Math.max(...tot,goal,1);
  $('#wk').innerHTML=tot.map((v,i)=>`<div class="${i==11?'cur':''}"><span>${v?v.toFixed(0):''}</span><i style="height:${v/mx*80}px"></i><span>${new Date(ws[i]).getDate()}/${new Date(ws[i]).getMonth()+1}</span></div>`).join('');
@@ -1169,7 +1190,7 @@ async function sbSignOut(){const tok=sbAuth&&sbAuth.access_token;sbAuth=null;sto
  if(tok)fetch(SB.url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+tok}}).catch(()=>{});
  /* com login obrigatório, os dados de uma conta não ficam no aparelho para a próxima pessoa */
  syncApplying=true;try{runs=[];store.set('pista.runs',runs)}finally{syncApplying=false}
- const keep=new Set(['pista.voz','pista.lastOpen','pista.lastEmail']);
+ const keep=new Set(['pista.voz','pista.lastOpen','pista.lastEmail','pista.hc','pista.mapTheme','pista.autoPause']); /* ajustes do aparelho continuam valendo depois de sair */
  try{Object.keys(localStorage).filter(k=>k.startsWith('pista.')&&!keep.has(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
  profile={name:''};goal=20;coachPrefs={goal:'base',level:'beginner'};coachPlan=null;plan=null;
  cloudMsg={t:'',c:''};navAvatar();tab(0);ui();showGate()}
@@ -1302,7 +1323,7 @@ function aiContext(run){
  const rec=sorted().slice(0,8);
  if(rec.length){L.push('Últimas corridas (mais recente primeiro):');rec.forEach(r=>L.push(`  ${fd(r.date)}: ${r.type||'Corrida'} ${fK(r.dist)} km em ${fT(r.time)} (${fP(r.time/(r.dist/1000))}/km)`+(r.effort?`, esforço ${r.effort}/10`:'')+(r.hr?`, ${r.hr.avg} bpm`:'')+(r.manual?', registrada à mão':'')))}
  else L.push('Ainda não há corridas registradas.');
- if(run){const ps=(run.splits||[]).map((t,i)=>t-(run.splits[i-1]||0)),z=run.gpsStats||(run.pts&&run.pts.length?routeStats(run.pts):{});
+ if(run){const ps=(run.splits||[]).map((t,i)=>t-(run.splits[i-1]||0)),z=statsOf(run);
   L.push('','CORRIDA PARA COMENTAR:',`${fd(run.date)} às ${new Date(run.date).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}: ${fK(run.dist)} km em ${fT(run.time)}, ritmo médio ${fP(run.time/(run.dist/1000))}/km`+(z.ascent?`, subida ${z.ascent} m`:'')+(run.hr?`, ${run.hr.avg} bpm médio`:'')+(run.effort?`, esforço ${run.effort}/10`:''));
   if(ps.length)L.push('Parciais por km: '+ps.map((p,i)=>`${i+1}º ${fP(p)}`).join(', '));
   if(run.laps&&run.laps.length)L.push('Treino intervalado: '+run.laps.map(l=>`${l.n} ${fT(l.t)} (${l.d} m)`).join('; '));
@@ -1460,7 +1481,7 @@ function renderPerformance(){
  const longest=runs.reduce((m,r)=>Math.max(m,Number(r.dist)||0),0);
  const days=new Set(runs.map(r=>new Date(r.date).toDateString())).size;
  const tracked=runs.filter(r=>Array.isArray(r.pts)&&r.pts.length>1);
- const stats=tracked.map(r=>r.gpsStats||routeStats(r.pts));
+ const stats=tracked.map(r=>statsOf(r));
  const ascent=stats.reduce((a,x)=>a+(Number(x.ascent)||0),0);
  const maxSpeed=stats.reduce((a,x)=>Math.max(a,Number(x.maxSpeed)||0),0);
  const avgSpeed=active>0?km/(active/3600):0;
@@ -1657,7 +1678,7 @@ function openRun(id){const r=runs.find(x=>x.id==id);if(!r)return;
  let sp=ps.map((p,i)=>`<div class="sp"><span>${i+1}</span><i style="width:${Math.round(bp/p*100)}%"></i><b>${fP(p)}</b></div>`).join('');
  if(ps.length&&rest>=100)sp+=`<div class="sp"><span>${fK(rest)}</span><i style="width:${Math.round(bp/(rt/(rest/1000))*100)}%;opacity:.5"></i><b>${fP(rt/(rest/1000))}</b></div>`;
  sheet(`<h1 style="margin-bottom:2px">${fK(r.dist)} km</h1><div style="color:var(--mut)">${fD(r.date)}</div>${r.title?`<div style="font-weight:700;margin-top:6px">${esc(r.title)}</div>`:''}${r.desc?`<div style="color:var(--mut)">${esc(r.desc)}</div>`:''}${(r.type||r.effort||r.gear)?`<div class="note">${[r.type,r.effort?'Esforço '+r.effort+'/10':'',r.gear].filter(Boolean).map(esc).join(' · ')}</div>`:''}${r.notes?`<div class="note">🔒 ${esc(r.notes)}</div>`:''}${r.hr?`<div style="color:var(--mut)">♥ ${r.hr.avg} bpm médio${r.hr.max?' · máx '+r.hr.max:''}</div>`:''}
- ${r.pts.length?(()=>{const z=r.gpsStats||routeStats(r.pts);return `<div class="note">Subida estimada: ${z.ascent||0} m · Velocidade máxima GPS: ${formatSpeed(z.maxSpeed)}${z.gpsAccuracy?` · Precisão média: ±${Math.round(z.gpsAccuracy)} m`:''}</div>`})():''}
+ ${r.pts.length?(()=>{const z=statsOf(r);return `<div class="note">Subida estimada: ${z.ascent||0} m · Velocidade máxima GPS: ${formatSpeed(z.maxSpeed)}${z.gpsAccuracy?` · Precisão média: ±${Math.round(z.gpsAccuracy)} m`:''}</div>`})():''}
  ${r.aiNote?`<div class="ai-note sv-card" style="margin-top:10px"><div class="ai-hd">${AI_IC}<b>Comentário do treinador</b></div><p>${esc(r.aiNote)}</p></div>`:''}
  ${r.pts.length?'<div id="dmap"></div>':''}
  <div class="stats"><div><b class="num">${fT(r.time)}</b><span>Tempo</span></div><div><b class="num">${fP(r.time/(r.dist/1000))}</b><span>Ritmo médio /km</span></div><div><b class="num">${r.pts.length?String(Math.round(r.dist/r.time*3.6*10)/10).replace('.',','):'–'}</b><span>km/h</span></div></div>
@@ -1728,11 +1749,15 @@ function hcPayload(r){
  const kg=Number(profile.weight);if(kg>=30&&kg<=250&&r.dist>0)out.calories=Math.round(kg*r.dist/1000);
  const route=[];let last=0;(r.pts||[]).forEach(p=>{const ts=t0+Math.round((Number(p[3])||0)*1000);if(!Number.isFinite(p[0])||!Number.isFinite(p[1])||ts<=last||ts>end)return;last=ts;const q={timestamp:new Date(ts).toISOString(),lat:p[0],lng:p[1]};if(Number.isFinite(p[4]))q.alt=p[4];route.push(q)});
  if(route.length>1)out.route=route;return out}
+let hcLastErr='';
 async function hcSave(r,quiet){const H=hcPlugin();if(!H||!hcOn()||!r||r.hc||!(r.dist>0))return false;
- try{await H.saveWorkout(hcPayload(r));r.hc=1;store.set('pista.runs',runs);if(!quiet)toast('Corrida enviada ao Health Connect');return true}
- catch(e){const m=String(e&&e.message||e);console.warn('Health Connect',m);
-  if(/route/i.test(m)&&hcPayload(r).route){try{const pl=hcPayload(r);delete pl.route;await H.saveWorkout(pl);r.hc=1;store.set('pista.runs',runs);return true}catch(x){}}
-  if(!quiet)toast(/permission/i.test(m)?'Health Connect sem permissão. Abra Você › Mais › Health Connect.':'Não foi possível enviar ao Health Connect');return false}}
+ /* se faltar alguma permissão (rota, distância, calorias), envia sem aquele dado em vez de perder a corrida */
+ const pl=hcPayload(r);let m='';
+ for(let k=0;k<4;k++){
+  try{await H.saveWorkout(pl);r.hc=1;store.set('pista.runs',runs);hcLastErr='';if(!quiet)toast('Corrida enviada ao Health Connect');return true}
+  catch(e){m=String(e&&e.message||e);console.warn('Health Connect',m);
+   if(/ROUTE/i.test(m)&&pl.route)delete pl.route;else if(/CALORIES/i.test(m)&&pl.calories!=null)delete pl.calories;else if(/DISTANCE/i.test(m)&&pl.distance!=null)delete pl.distance;else break}}
+ hcLastErr=m;if(!quiet)toast(/WORKOUTS|permission/i.test(m)?'Health Connect sem permissão. Abra Você › Mais › Health Connect.':'Não foi possível enviar ao Health Connect');return false}
 async function hcEnable(){const H=hcPlugin();if(!H)return 'noplugin';
  try{const a=await H.isHealthAvailable();if(!a||!a.available)return 'unavailable'}catch(e){return 'unavailable'}
  try{const res=await H.requestHealthPermissions({permissions:HC_PERMS}),g=res&&res.permissions||{};if(!g.WRITE_WORKOUTS)return 'denied';store.set('pista.hc',true);return 'ok'}catch(e){return 'denied'}}
@@ -1743,7 +1768,7 @@ function hcSheet(){
  <p class="note">O Pista só <b>grava</b> as suas corridas lá. Ele não lê nenhum outro dado de saúde.</p>
  ${H?'':'<p class="note" style="color:#FFD5D1">Esta versão do app ainda não tem o Health Connect. Ele chega com o próximo APK.</p>'}
  <label for="hcKg">Seu peso em kg (opcional, para estimar as calorias)</label><input type="text" id="hcKg" inputmode="decimal" maxlength="5" placeholder="Ex.: 72" value="${profile.weight?String(profile.weight).replace('.',','):''}">
- <p class="note" id="hcMsg"></p>
+ <div id="hcPerm"></div><p class="note" id="hcMsg"></p>
  <div class="btns" style="margin-top:12px;flex-wrap:wrap">${on?'<button class="sec" id="hcOff">Desligar</button>':''}<button class="main" id="hcGo"${H?'':' disabled'}>${on?'Salvar':'Ligar'}</button></div>
  ${on&&pend?`<button class="profile-action" id="hcOld" style="margin-top:10px">Enviar ${pend} ${pend===1?'corrida antiga':'corridas antigas'}</button>`:''}
  ${H?'<button class="profile-action" id="hcSet" style="margin-top:10px">Abrir o Health Connect</button>':''}`);
@@ -1756,8 +1781,16 @@ function hcSheet(){
   else if(r==='unavailable'){msg('O Health Connect não está instalado neste celular.');const b=document.createElement('button');b.className='profile-action';b.textContent='Instalar pela Play Store';b.onclick=()=>{try{H.showHealthConnectInPlayStore()}catch(e){}};$('#hcMsg').after(b)}
   else if(r==='denied')msg('A permissão para gravar treinos não foi dada. Toque em Ligar para tentar de novo, ou libere em Abrir o Health Connect.');
   else msg('Esta versão do app ainda não tem o Health Connect.')};
- const old=$('#hcOld');if(old)old.onclick=async()=>{old.disabled=true;let n=0;const list=runs.filter(r=>!r.hc&&r.dist>0&&!r.manual);for(const r of list){old.textContent='Enviando '+(n+1)+' de '+list.length+'…';if(await hcSave(r,true))n++}old.textContent=n+' de '+list.length+' enviadas';if(n<list.length)msg('Algumas não foram enviadas. Confira a permissão em Abrir o Health Connect.')};
- const st=$('#hcSet');if(st)st.onclick=()=>{try{H.openHealthConnectSettings()}catch(e){}}}
+ const old=$('#hcOld');if(old)old.onclick=async()=>{old.disabled=true;let n=0;const list=runs.filter(r=>!r.hc&&r.dist>0&&!r.manual);for(const r of list){old.textContent='Enviando '+(n+1)+' de '+list.length+'…';if(await hcSave(r,true))n++}old.textContent=n+' de '+list.length+' enviadas';if(n<list.length)msg('Algumas não foram enviadas. Confira as permissões em Abrir o Health Connect.'+(hcLastErr?' Detalhe: '+hcLastErr:''))};
+ const st=$('#hcSet');if(st)st.onclick=()=>{try{H.openHealthConnectSettings()}catch(e){}};
+ if(H&&on)hcPermCheck()}
+/* confere no próprio Health Connect quais permissões o Pista tem e oferece pedir as que faltam */
+const HC_NOMES={WRITE_WORKOUTS:'Exercício',WRITE_ROUTE:'Trajeto do exercício',WRITE_DISTANCE:'Distância',WRITE_ACTIVE_CALORIES:'Calorias ativas'};
+async function hcPermCheck(){const H=hcPlugin(),box=$('#hcPerm');if(!H||!box||!H.checkHealthPermissions)return;
+ let g={};try{const r=await H.checkHealthPermissions({permissions:HC_PERMS});g=(r&&r.permissions)||{}}catch(e){return}
+ if(!$('#hcPerm'))return;const falta=HC_PERMS.filter(p=>!g[p]);
+ box.innerHTML='<p class="note" style="margin-bottom:4px"><b>Permissões no Health Connect:</b></p><ul class="note" style="margin:0 0 8px;padding-left:20px;list-style:none">'+HC_PERMS.map(p=>`<li>${g[p]?'✅':'❌'} ${HC_NOMES[p]}</li>`).join('')+'</ul>'+(falta.length?'<button class="main" id="hcFix" style="width:100%">Liberar as permissões que faltam</button>':'');
+ const fx=$('#hcFix');if(fx)fx.onclick=async()=>{fx.disabled=true;try{await H.requestHealthPermissions({permissions:HC_PERMS})}catch(e){}hcPermCheck()}}
 $('#hcBtn').onclick=hcSheet;hcPaint();const PRIV_URL='https://ricardomelosalles.github.io/pista-android-app/privacidade.html';
 function openPrivacy(){const C=window.Capacitor;
  if(NATIVE&&C&&C.isPluginAvailable&&C.isPluginAvailable('Browser')){capPlugin('Browser').open({url:PRIV_URL}).catch(()=>window.open(PRIV_URL,'_blank'))}
@@ -1781,7 +1814,8 @@ function recUI(){
  $('#rHr').textContent=$('#hr').hidden?'—':$('#hr').textContent.replace('♥ ','');
  $('#rTitle').textContent=S.auto?'Pausa automática':S.sg.length&&plan?plan.nome:'Corrida';$('#rec').classList.toggle('autop',!!S.auto);
  const sg=$('#seg');$('#rSeg').hidden=sg.hidden;$('#rSeg').innerHTML=sg.innerHTML;
- showRoute($('#recMap'),S.pts,S.st==='running');bigUI()}
+ fitNums('#recCard .rec-grid b');showRoute($('#recMap'),S.pts,S.st==='running');bigUI()}
+function fitNums(sel){document.querySelectorAll(sel).forEach(b=>{b.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize)||34,n=0;while(b.scrollWidth>b.clientWidth+1&&n++<12){f*=.92;b.style.fontSize=f.toFixed(1)+'px'}})}
 function bigUI(){const B=$('#rBig');if(!B||B.hidden)return;
  $('#bTm').textContent=fT(el());$('#bAp').textContent=fP(S.dist>=50?el()/(S.dist/1000):NaN);$('#bDist').textContent=fK(S.dist);$('#bCp').textContent=fP(curPace());
  const sp=S.splits||[],ps=sp.map((t,i)=>t-(sp[i-1]||0)),rest=S.dist-ps.length*1000,rt=el()-(sp[ps.length-1]||0),cur=rest>=20?rt/(rest/1000):NaN;

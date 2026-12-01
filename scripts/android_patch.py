@@ -156,6 +156,8 @@ if plugin_kt.exists():
     k = plugin_kt.read_text()
     k = k.replace("HealthPermission.PERMISSION_READ_EXERCISE_ROUTE,", "HealthPermission.PERMISSION_READ_EXERCISE_ROUTES,")
     k = k.replace('"android.permission.health.READ_EXERCISE_ROUTE"', '"android.permission.health.READ_EXERCISE_ROUTES"')
+    # trajeto e batimentos: o plugin converte cada ponto para JSObject e quebra (ClassCastException); usa JSONObject
+    k = k.replace("?.toList<JSObject>()", "?.toList<org.json.JSONObject>()")
     plugin_kt.write_text(k)
 
 # ---------- Recursos (textos e ícone da notificação de gravação) ----------

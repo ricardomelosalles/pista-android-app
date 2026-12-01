@@ -85,8 +85,28 @@ if "pista-fixed-signing" not in ag:
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // chave de envio para a Play Store (segredos PISTA_UPLOAD_KEYSTORE e PISTA_UPLOAD_PASS); só existe se foi configurada
+        if (file(System.getProperty('user.home') + '/.android/upload.keystore').exists()) {
+            release {
+                storeFile file(System.getProperty('user.home') + '/.android/upload.keystore')
+                storePassword System.getenv('PISTA_UPLOAD_PASS')
+                keyAlias 'upload'
+                keyPassword System.getenv('PISTA_UPLOAD_PASS')
+            }
+        }
     }""", 1)
+    # o pacote da Play (AAB) sai assinado com a chave de envio
+    ag = ag.replace("""        release {
+            minifyEnabled false""", """        release {
+            if (signingConfigs.findByName('release') != null) { signingConfig signingConfigs.release }
+            minifyEnabled false""", 1)
     app_gradle.write_text(ag)
+
+# ---------- Versão: cada build tem um número maior (a Play exige) ----------
+ag = app_gradle.read_text()
+ag = re.sub(r"versionCode\s+\d+", "versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')", ag, count=1)
+ag = re.sub(r'versionName\s+"[^"]*"', "versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')", ag, count=1)
+app_gradle.write_text(ag)
 
 # ---------- Tela de privacidade exigida pelo Health Connect ----------
 java_dir = pathlib.Path("android/app/src/main/java/com/pista/corrida")

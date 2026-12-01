@@ -174,6 +174,23 @@ function loginSheet(mode){
    if(pw.length<6)return err('A nova senha precisa ter pelo menos 6 caracteres.');
    if(pw!==$('#clP2').value)return err('As duas senhas não são iguais.');
    busy(b,'Salvando…');try{await sbVerifyRecovery(em,c,pw);done('Senha alterada. Você entrou.')}catch(x){err(x.message);busy(b)}}}}
+/* Excluir conta: apaga corridas, perfil e login na nuvem (função delete_my_account no Supabase) e limpa o aparelho */
+function deleteSheet(){
+ sheet(`<h1>Excluir minha conta</h1>
+ <p class="note">Isto apaga <b>para sempre</b> a sua conta do Pista: todas as corridas, o perfil, a foto, o plano e o histórico do treinador, na nuvem e neste aparelho. Não dá para desfazer.</p>
+ <p class="note">As corridas que já foram para o Health Connect ou o Google Fit continuam lá; apague por esses apps se quiser.</p>
+ <label for="delTx">Para confirmar, digite <b>EXCLUIR</b></label><input type="text" id="delTx" autocomplete="off" autocapitalize="characters" placeholder="EXCLUIR">
+ <p class="note" id="delMsg"></p>
+ <button class="sec danger" id="delGo" style="width:100%;margin-top:6px" disabled>Excluir minha conta para sempre</button>
+ <div class="shfoot"><button class="link" id="delX" style="width:100%;text-align:center">Cancelar</button></div>`);
+ const tx=$('#delTx'),go=$('#delGo'),msg=t=>{const m=$('#delMsg');if(m)m.textContent=t};
+ $('#delX').onclick=close;
+ tx.oninput=()=>{go.disabled=tx.value.trim().toUpperCase()!=='EXCLUIR'};
+ go.onclick=async()=>{go.disabled=true;tx.disabled=true;go.textContent='Excluindo…';msg('');
+  try{await sbReq('/rest/v1/rpc/delete_my_account',{method:'POST',body:{}});
+   close();await sbSignOut();toast('Sua conta foi excluída.')}
+  catch(e){tx.disabled=false;go.disabled=false;go.textContent='Excluir minha conta para sempre';
+   msg(e.net?'Sem internet. Conecte e tente de novo.':e.status===404?'A exclusão pelo app ainda não está disponível. Peça pelo e-mail ricardo2melo3salles@gmail.com.':'Não foi possível excluir agora. Tente de novo em instantes.')}}}
 function logoutSheet(){
  const pend=cloudPending();
  sheet(`<h1>Sair da conta</h1><p class="note">Ao sair, suas corridas e seu perfil saem deste aparelho e continuam guardados na nuvem. É só entrar de novo para trazer tudo de volta.</p>

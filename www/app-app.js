@@ -88,7 +88,7 @@ $('#hcBtn').onclick=hcSheet;hcPaint();const PRIV_URL='https://ricardomelosalles.
 function openPrivacy(){const C=window.Capacitor;
  if(NATIVE&&C&&C.isPluginAvailable&&C.isPluginAvailable('Browser')){capPlugin('Browser').open({url:PRIV_URL}).catch(()=>window.open(PRIV_URL,'_blank'))}
  else window.open(PRIV_URL,'_blank')}
-$('#privBtn').onclick=openPrivacy;
+$('#privBtn').onclick=openPrivacy;$('#delAcc').onclick=deleteSheet;
 $('#bgHelp').onclick=()=>bgGuide(false);
 
 /* Tela de gravação em tela cheia (mapa, cartão de dados e botões grandes) */

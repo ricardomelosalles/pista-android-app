@@ -73,12 +73,13 @@ function gpx(r){const iso=new Date(r.date).toISOString();
  r.pts.forEach(p=>{s+=`<trkpt lat="${p[0]}" lon="${p[1]}">${Number.isFinite(p[4])?`<ele>${p[4].toFixed(1)}</ele>`:''}<time>${new Date(r.date+p[3]*1000).toISOString()}</time></trkpt>`});s+='</trkseg></trk></gpx>';
  saveFile(new Blob([s],{type:'application/gpx+xml'}),'corrida-'+iso.slice(0,10)+'.gpx')}
 $('#bman').onclick=()=>{const d=new Date(),t=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
- sheet(`<h1>Corrida manual</h1><label for="md">Data</label><input type="date" id="md" value="${t}"><label for="mk">Distância (km)</label><input type="text" id="mk" inputmode="decimal" placeholder="5,2"><label for="mt">Tempo (mm:ss ou h:mm:ss)</label><input type="text" id="mt" inputmode="numeric" placeholder="28:30"><label for="mh">Batimentos médios, bpm (opcional)</label><input type="text" id="mh" inputmode="numeric" placeholder="150">
+ sheet(`<h1>Corrida manual</h1><label for="md">Data</label><input type="date" id="md" value="${t}"><label for="mk">Distância (km)</label><input type="text" id="mk" inputmode="decimal" placeholder="5,2"><label for="mtM">Tempo</label><div id="mt" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div><input type="text" id="mtH" inputmode="numeric" maxlength="2" placeholder="0"><small class="note">horas</small></div><div><input type="text" id="mtM" inputmode="numeric" maxlength="3" placeholder="28"><small class="note">minutos</small></div><div><input type="text" id="mtS" inputmode="numeric" maxlength="2" placeholder="30"><small class="note">segundos</small></div></div><label for="mh">Batimentos médios, bpm (opcional)</label><input type="text" id="mh" inputmode="numeric" placeholder="150">
  <div class="btns" style="margin-top:18px"><button class="sec" id="mc">Cancelar</button><button class="main" id="ms">Salvar corrida</button></div>`);
  $('#mc').onclick=close;
- $('#ms').onclick=()=>{const km=parseFloat($('#mk').value.replace(',','.')),pp=$('#mt').value.split(':').map(Number),dt=$('#md').value;
-  if(!(km>0)||pp.some(isNaN)||pp.length<2||pp.length>3||!dt){alert('Informe a distância em km e o tempo no formato mm:ss.');return}
-  const sec=pp.length==3?pp[0]*3600+pp[1]*60+pp[2]:pp[0]*60+pp[1];if(sec<=0)return;
+ $('#ms').onclick=()=>{const km=parseFloat($('#mk').value.replace(',','.')),dt=$('#md').value,n=id=>{const v=$(id).value.trim();return v===''?0:/^\d+$/.test(v)?+v:NaN},h=n('#mtH'),m=n('#mtM'),sg=n('#mtS');
+  if(!(km>0)||!dt){alert('Informe a distância em km.');return}
+  if([h,m,sg].some(isNaN)||sg>59){alert('Confira o tempo: use só números, e os segundos vão de 0 a 59.');return}
+  const sec=h*3600+m*60+sg;if(sec<=0){alert('Informe o tempo da corrida.');return}
   const r={id:Date.now(),date:new Date(dt+'T08:00:00').getTime(),dist:km*1000,time:sec,pts:[],splits:[],manual:true,hr:+$('#mh').value>0?{avg:Math.round(+$('#mh').value)}:null};
   runs.push(r);store.set('pista.runs',runs);close();tab(1)}};
 addEventListener('resize',()=>{if($('#s0').classList.contains('on'))live()});

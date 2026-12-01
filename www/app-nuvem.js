@@ -67,11 +67,11 @@ async function sbSignIn(email,pw,create){
 function sbAfterLogin(j){sbSaveAuth(j);localStorage.removeItem('pista.syncPushed');localStorage.removeItem('pista.lastPull');localStorage.removeItem('pista.profPushed');localStorage.removeItem('pista.profUpd') /* ao entrar, o perfil da nuvem vale mais que o que sobrou no aparelho */}
 async function sbRecover(email){await sbReq('/auth/v1/recover',{method:'POST',auth:false,body:{email}})}
 async function sbVerifyRecovery(email,token,pw){const j=await sbReq('/auth/v1/verify',{method:'POST',auth:false,body:{type:'recovery',email,token}});if(!j||!j.access_token)throw new Error('Código errado ou vencido. Confira o código ou peça outro.');sbAfterLogin(j);await sbReq('/auth/v1/user',{method:'PUT',body:{password:pw}})}
-async function sbSignOut(){const tok=sbAuth&&sbAuth.access_token;sbAuth=null;store.set('pista.auth',null);
+async function sbSignOut(){const tok=sbAuth&&sbAuth.access_token;sbAuth=null;aiHist=0;store.set('pista.auth',null);
  if(tok)fetch(SB.url+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+tok}}).catch(()=>{});
  /* com login obrigatório, os dados de uma conta não ficam no aparelho para a próxima pessoa */
  syncApplying=true;try{runs=[];store.set('pista.runs',runs)}finally{syncApplying=false}
- const keep=new Set(['pista.voz','pista.lastOpen','pista.lastEmail','pista.hc','pista.mapTheme','pista.autoPause']); /* ajustes do aparelho continuam valendo depois de sair */
+ const keep=new Set(['pista.voz','pista.lastOpen','pista.lastEmail','pista.hc','pista.mapTheme','pista.autoPause','pista.locInfo']); /* ajustes do aparelho continuam valendo depois de sair */
  try{Object.keys(localStorage).filter(k=>k.startsWith('pista.')&&!keep.has(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}
  profile={name:''};goal=20;coachPrefs={goal:'base',level:'beginner'};coachPlan=null;plan=null;
  cloudMsg={t:'',c:''};navAvatar();tab(0);ui();showGate()}
@@ -242,7 +242,17 @@ function aiRunNote(r,box){if(!box)return;
  paint()}
 let aiBusy=false;
 const AI_SUG=['Como foi minha semana?','O que faço no treino de hoje?','Estou cansado, como adapto o plano?','Que ritmo usar no longão?'];
+/* histórico da conversa na nuvem (tabela coach_messages): ao abrir o Treinador pela primeira vez na sessão,
+   traz as últimas conversas, para não perder ao trocar de celular */
+let aiHist=0;
+async function aiHistLoad(){if(aiHist||!sbAuth)return;aiHist=1;
+ try{const rows=await sbReq('/rest/v1/coach_messages?select=question,answer&mode=eq.chat&order=created_at.desc&limit=20');
+  if(!Array.isArray(rows)||!rows.length||aiBusy)return;
+  const lg=[];rows.reverse().forEach(r=>{if(r.question)lg.push({role:'user',content:r.question});if(r.answer)lg.push({role:'assistant',content:r.answer})});
+  store.set('pista.chat',lg.slice(-40));if($('#s5').classList.contains('on'))renderChat()}
+ catch(e){if(e.net)aiHist=0}}
 function renderChat(){const C=$('#coChat');if(!C)return;
+ if(sbAuth&&!aiHist)aiHistLoad();
  const log=store.get('pista.chat',[]);
  if(!sbAuth){C.innerHTML=`<div class="co-h2">Converse com o treinador</div><p class="note" style="margin:0 0 10px">Tire dúvidas sobre o seu plano, ritmo e recuperação. O treinador conhece seu plano e suas últimas corridas. Para usar, entre na sua conta.</p><button class="main" id="aiLogin" style="width:100%">Entrar ou criar conta</button>`;$('#aiLogin').onclick=()=>loginSheet('choose');return}
  C.innerHTML=`<div class="co-h2">Converse com o treinador</div>
@@ -258,7 +268,7 @@ function renderChat(){const C=$('#coChat');if(!C)return;
   .finally(()=>{aiBusy=false;if($('#s5').classList.contains('on'))renderChat()})};
  $('#aiSend').onclick=()=>send(T.value);T.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(T.value)}};
  C.querySelectorAll('.ai-sug button').forEach(b=>b.onclick=()=>send(b.textContent));
- const cl=$('#aiClear');if(cl)cl.onclick=()=>{store.set('pista.chat',[]);renderChat()}}
+ const cl=$('#aiClear');if(cl)cl.onclick=()=>{if(!confirm('Apagar a conversa com o treinador? Ela também sai da nuvem.'))return;store.set('pista.chat',[]);renderChat();sbReq('/rest/v1/coach_messages?mode=eq.chat',{method:'DELETE'}).catch(()=>{})}}
 
 /* ===== Entrar com Google (Supabase OAuth): abre o login do Google numa aba do Chrome
    e volta para o app pelo link com.pista.corrida://login ===== */

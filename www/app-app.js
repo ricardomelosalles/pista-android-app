@@ -28,7 +28,21 @@ function bgGuide(block){return new Promise(ok=>{
  <ol class="note" style="padding-left:20px"><li><b>Notificações:</b> Configurações &gt; Apps &gt; Pista &gt; Notificações &gt; permitir.</li><li><b>Localização:</b> permitir “Durante o uso do app” (ou “Sempre”).</li><li><b>Pausar atividade do app quando sem uso:</b> desligue (em Apps &gt; Pista).</li><li><b>Bateria:</b> em Apps &gt; Pista, escolha “Sem restrições” e ative a inicialização automática (Xiaomi).</li></ol>
  <div class="btns" style="margin-top:14px">${block?'<button class="sec" id="ngC">Cancelar</button><button class="main" id="ngG">Gravar assim mesmo</button>':'<button class="main" id="ngG">Entendi</button>'}</div>`);
  const c=$('#ngC');if(c)c.onclick=()=>{close();ok(false)};$('#ngG').onclick=()=>{close();ok(true)}})}
+/* Aviso antes do primeiro pedido de localização (exigência da Play): explica para que o GPS é usado,
+   inclusive com a tela bloqueada durante a corrida. Aparece uma vez; quem já deu a permissão não vê. */
+let locAsk=0;
+async function locGranted(){try{const p=await navigator.permissions.query({name:'geolocation'});return p.state==='granted'}catch(e){return false}}
+function locInfo(){return new Promise(ok=>{
+ sheet(`<h1>Localização</h1>
+ <p class="note">O Pista usa a localização do celular para medir a distância e o ritmo e desenhar o trajeto das suas corridas.</p>
+ <p class="note">Enquanto uma corrida está sendo gravada, a localização continua sendo usada <b>mesmo com a tela bloqueada ou com outro app aberto</b>, para não perder nenhum trecho. Durante esse tempo, uma notificação do Pista fica visível.</p>
+ <p class="note">Fora das corridas, a localização só é usada com a tela Correr aberta, para mostrar onde você está no mapa. Os trajetos ficam na sua conta e não são vendidos nem compartilhados.</p>
+ <p class="note">Na próxima tela, o Android vai pedir a permissão. Escolha <b>“Durante o uso do app”</b>.</p>
+ <div class="btns" style="margin-top:14px"><button class="sec" id="liN">Agora não</button><button class="main" id="liY">Continuar</button></div>`);
+ $('#liN').onclick=()=>{close();ok(false)};$('#liY').onclick=()=>{store.set('pista.locInfo',1);close();ok(true)}})}
+async function locReady(){if(store.get('pista.locInfo',0))return true;if(await locGranted()){store.set('pista.locInfo',1);return true}return locInfo()}
 async function start(){
+ if(!(await locReady()))return;
  if(NATIVE&&!notifIgnore){notifOK=await ensureNotif();if(!notifOK){const go=await bgGuide(true);if(!go)return;notifIgnore=true}}
  startNow()}
 /* ===== Health Connect: grava cada corrida como treino (só escrita) ===== */
@@ -135,6 +149,11 @@ $('#recCenter').onclick=()=>{const m=MAPS.get($('#recMap')),P=S.pts,l=P[P.length
 
 /* ===== Tela de partida: GPS de pré-visualização, mapa na sua posição, meta da semana, voz ===== */
 function previewStart(){if(prevW!=null||S.st!=='idle'||document.visibilityState==='hidden'||!navigator.geolocation)return;
+ if(!store.get('pista.locInfo',0)){if(locAsk)return;locAsk=1;
+  (async()=>{if(await locGranted()){store.set('pista.locInfo',1);locAsk=0;previewStart();return}
+   const free=!$('#splash')&&(!$('#ob')||$('#ob').hidden)&&$('#sheet').hidden&&(!$('#gate')||$('#gate').hidden)&&curTab===0;
+   if(!free){locAsk=0;return}
+   if(await locInfo()){locAsk=0;previewStart()}})();return}
  try{prevW=navigator.geolocation.watchPosition(p=>{onPos(p);idleMap()},e=>{if(e&&e.code===1){previewStop()}else{gps=null;chip()}},{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}catch(e){prevW=null}chip()}
 function previewStop(){if(prevW!=null){try{navigator.geolocation.clearWatch(prevW)}catch(e){}prevW=null;if(S.st==='idle'){gps=null;chip()}}}
 function idleMap(){if(S.st!=='idle'||!$('#s0').classList.contains('on'))return;const box=$('#map');let m=MAPS.get(box);

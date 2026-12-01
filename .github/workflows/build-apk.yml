@@ -35,6 +35,18 @@ jobs:
           keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null
           echo "Chave fixa pronta"
 
+      - name: Chave de envio da Play (so se configurada)
+        env:
+          PISTA_UPLOAD_KEYSTORE: ${{ secrets.PISTA_UPLOAD_KEYSTORE }}
+        run: |
+          if [ -n "$PISTA_UPLOAD_KEYSTORE" ]; then
+            echo "$PISTA_UPLOAD_KEYSTORE" | base64 -d > ~/.android/upload.keystore
+            echo "TEM_CHAVE=sim" >> "$GITHUB_ENV"
+            echo "Chave de envio pronta: o pacote da Play (AAB) sera gerado"
+          else
+            echo "Sem chave de envio ainda: so o APK sera gerado"
+          fi
+
       - name: Instalar dependencias
         run: npm install
 
@@ -62,6 +74,13 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Gerar pacote da Play (AAB)
+        if: env.TEM_CHAVE == 'sim'
+        working-directory: android
+        env:
+          PISTA_UPLOAD_PASS: ${{ secrets.PISTA_UPLOAD_PASS }}
+        run: ./gradlew bundleRelease
+
       - name: Conferir assinatura (chave fixa)
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -79,3 +98,10 @@ jobs:
           name: Pista-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Disponibilizar pacote da Play (AAB)
+        if: env.TEM_CHAVE == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pista-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

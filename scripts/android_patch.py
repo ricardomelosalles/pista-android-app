@@ -30,6 +30,7 @@ if "com.google.android.apps.healthdata" not in content:
     additions += (
         "    <queries>\n"
         '        <package android:name="com.google.android.apps.healthdata" />\n'
+        '        <package android:name="com.jarvis.mobile" />\n'
         "    </queries>\n"
     )
 
@@ -146,6 +147,55 @@ public class PermissionsRationaleActivity extends Activity {
         scroll.setBackgroundColor(Color.parseColor("#050A1C"));
         scroll.addView(text);
         setContentView(scroll);
+    }
+}
+''')
+
+# ---------- JARVIS: responde distância, tempo e ritmo da corrida em andamento ----------
+(java_dir / "MainActivity.java").write_text('''package com.pista.corrida;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Bundle;
+import android.webkit.WebView;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    private static final String PEDIDO = "com.pista.corrida.JARVIS_STATUS";
+    private static final String RESPOSTA = "com.jarvis.mobile.PISTA_STATUS";
+    private static final String JS =
+        "(function(){try{if(typeof S==='undefined')return null;var t=el();" +
+        "return {estado:S.st,metros:S.dist,segundos:t,ritmoAtual:curPace()," +
+        "ritmoMedio:S.dist>=50?t/(S.dist/1000):null,km:S.splits.length};}catch(e){return null;}})()";
+
+    private final BroadcastReceiver jarvis = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context ctx, Intent intent) {
+            if (getBridge() == null) return;
+            final WebView web = getBridge().getWebView();
+            if (web == null) return;
+            web.post(() -> web.evaluateJavascript(JS, valor -> {
+                Intent resposta = new Intent(RESPOSTA);
+                resposta.setPackage("com.jarvis.mobile");
+                resposta.putExtra("dados", valor);
+                sendBroadcast(resposta);
+            }));
+        }
+    };
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ContextCompat.registerReceiver(this, jarvis, new IntentFilter(PEDIDO), ContextCompat.RECEIVER_EXPORTED);
+    }
+
+    @Override
+    public void onDestroy() {
+        try { unregisterReceiver(jarvis); } catch (Exception e) { }
+        super.onDestroy();
     }
 }
 ''')

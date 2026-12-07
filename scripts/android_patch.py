@@ -151,7 +151,7 @@ public class PermissionsRationaleActivity extends Activity {
 }
 ''')
 
-# ---------- JARVIS: responde distância, tempo e ritmo da corrida em andamento ----------
+# ---------- JARVIS: responde a corrida em andamento e aceita comandos de voz ----------
 (java_dir / "MainActivity.java").write_text('''package com.pista.corrida;
 
 import android.content.BroadcastReceiver;
@@ -165,22 +165,48 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private static final String PEDIDO = "com.pista.corrida.JARVIS_STATUS";
+    private static final String COMANDO = "com.pista.corrida.JARVIS_COMANDO";
     private static final String RESPOSTA = "com.jarvis.mobile.PISTA_STATUS";
+
+    // Distância, tempo, ritmo e o último quilômetro fechado (o JARVIS avisa cada km)
     private static final String JS =
-        "(function(){try{if(typeof S==='undefined')return null;var t=el();" +
+        "(function(){try{if(typeof S==='undefined')return null;var t=el(),n=S.splits.length;" +
         "return {estado:S.st,metros:S.dist,segundos:t,ritmoAtual:curPace()," +
-        "ritmoMedio:S.dist>=50?t/(S.dist/1000):null,km:S.splits.length};}catch(e){return null;}})()";
+        "ritmoMedio:S.dist>=50?t/(S.dist/1000):null,km:n,kmTempo:n?S.splits[n-1]:0," +
+        "ultimoKm:n?S.splits[n-1]-(n>1?S.splits[n-2]:0):0," +
+        "voz:!!(document.getElementById('voz')||{}).checked};}catch(e){return null;}})()";
+
+    // Comandos de voz. Pausar não desliga o GPS, para a corrida poder continuar com o celular no bolso.
+    private static final String JS_COMANDO =
+        "(function(a){try{if(typeof S==='undefined')return null;var r='ok';" +
+        "if(a==='iniciar'){if(S.st==='idle'){start();r='iniciando'}else r='ja'}" +
+        "else if(a==='pausar'){if(S.st==='running'){S.act+=Date.now()-S.last;S.st='paused';S.auto=false;saveActiveSession();ui()}else r='ja'}" +
+        "else if(a==='continuar'){if(S.st==='paused'){S.last=Date.now();S.gap=true;S.st='running';S.auto=false;S.moveT=Date.now();if(S.wid==null)gpsStart();saveActiveSession();ui()}else r='ja'}" +
+        "else if(a==='salvar'){if(S.st==='idle')r='nada';else if(S.dist<100)r='curta';else{if(S.st==='running'){S.act+=Date.now()-S.last;S.st='paused'}" +
+        "var f=document.getElementById('fin');if(f)f.hidden=true;saveRun();r='salva'}}" +
+        "else r='desconhecido';" +
+        "return {resultado:r,estado:S.st,metros:S.dist,segundos:el()};}catch(e){return {resultado:'erro'};}})";
 
     private final BroadcastReceiver jarvis = new BroadcastReceiver() {
         @Override
         public void onReceive(Context ctx, Intent intent) {
-            if (getBridge() == null) return;
+            if (getBridge() == null || intent == null) return;
             final WebView web = getBridge().getWebView();
             if (web == null) return;
-            web.post(() -> web.evaluateJavascript(JS, valor -> {
+            final String id = intent.getStringExtra("id");
+            String js = JS;
+            if (COMANDO.equals(intent.getAction())) {
+                String acao = intent.getStringExtra("acao");
+                // Só os 4 comandos conhecidos (nada de texto vindo de fora dentro do JavaScript)
+                if (!"iniciar".equals(acao) && !"pausar".equals(acao) && !"continuar".equals(acao) && !"salvar".equals(acao)) return;
+                js = JS_COMANDO + "('" + acao + "')";
+            }
+            final String codigo = js;
+            web.post(() -> web.evaluateJavascript(codigo, valor -> {
                 Intent resposta = new Intent(RESPOSTA);
                 resposta.setPackage("com.jarvis.mobile");
                 resposta.putExtra("dados", valor);
+                if (id != null) resposta.putExtra("id", id);
                 sendBroadcast(resposta);
             }));
         }
@@ -189,7 +215,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ContextCompat.registerReceiver(this, jarvis, new IntentFilter(PEDIDO), ContextCompat.RECEIVER_EXPORTED);
+        IntentFilter filtro = new IntentFilter(PEDIDO);
+        filtro.addAction(COMANDO);
+        ContextCompat.registerReceiver(this, jarvis, filtro, ContextCompat.RECEIVER_EXPORTED);
     }
 
     @Override
